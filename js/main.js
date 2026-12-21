@@ -5,6 +5,8 @@ import { Player } from './player.js';
 import { createJoystick } from './joystick.js';
 import { L } from './layout.js';
 import { createInteraction } from './interact.js';
+import { createSurprises } from './ueberraschung.js';
+import { checkPassword } from './geheim.js';
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
 const canvas = document.getElementById('game');
@@ -44,13 +46,15 @@ await Promise.all([
 ]);
 player.spawn(L.start);
 camera.position.copy(player.pos).add(CAM_OFFSET);
-loadText.textContent = 'los geht’s';
+// Passwort: einmal richtig eingegeben, merkt sich das Gerät es
+const password = await askPassword();
 document.getElementById('loading').classList.add('done');
 const interaction = createInteraction(scene, player);
+const surprises = createSurprises(scene, player, password);
 player.loadExtra(loader); // Aufheben, Hüpfen, Tanzen im Hintergrund nachladen
 
 // Zum Testen von außen
-window.game = { scene, camera, player, renderer, joy, interaction };
+window.game = { scene, camera, player, renderer, joy, interaction, surprises };
 
 const clock = new THREE.Clock();
 const camTarget = new THREE.Vector3();
@@ -62,6 +66,7 @@ renderer.setAnimationLoop(() => {
   const t = clock.elapsedTime;
   player.update(dt, joy.read());
   interaction.update(dt);
+  surprises.update(dt);
 
   camTarget.copy(player.pos).add(LOOK_OFFSET);
   const want = camTarget.clone().add(CAM_OFFSET);
@@ -78,3 +83,27 @@ renderer.setAnimationLoop(() => {
     dbg.textContent = `${fps.toFixed(0)} fps · x ${player.pos.x.toFixed(1)} z ${player.pos.z.toFixed(1)} · ${renderer.info.render.triangles} tris · ${renderer.info.render.calls} calls${player.onIce ? ' · EIS' : ''}`;
   }
 });
+
+async function askPassword() {
+  const KEY = 'chaska-passwort';
+  const saved = localStorage.getItem(KEY);
+  if (saved && await checkPassword(saved)) return saved;
+  const box = document.getElementById('loading'), form = document.getElementById('pwform');
+  const input = document.getElementById('pw'), err = document.getElementById('pwerr');
+  box.classList.add('ask');
+  return new Promise(resolve => {
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const pw = input.value.trim();
+      err.textContent = '';
+      if (pw && await checkPassword(pw)) {
+        localStorage.setItem(KEY, pw);
+        input.blur();
+        resolve(pw);
+      } else {
+        err.textContent = 'Hmm, das war’s nicht. Kleiner Tipp: quiek 🐭';
+        form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake');
+      }
+    });
+  });
+}
