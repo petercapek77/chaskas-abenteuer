@@ -26,7 +26,28 @@ const CAM = {
   walk:  { dist: 7.6, deg: 35, lookY: 0.7 },
   task:  { dist: 4.4, deg: 27, lookY: 0.95 },
 };
-const cam = { dist: CAM.stand.dist, deg: CAM.stand.deg, lookY: CAM.stand.lookY, move: 0 };
+const cam = { dist: CAM.stand.dist, deg: CAM.stand.deg, lookY: CAM.stand.lookY, move: 0, yaw: 0 };
+// Drehung der Kamera um Chaska (yaw 0 = Kamera im Süden, Blick nach Norden).
+// Läuft sie vorwärts oder seitlich, dreht die Kamera langsam in ihre Laufrichtung;
+// läuft sie zurück (auf die Kamera zu), bleibt die Kamera, wo sie ist.
+const YAW_RATE = 0.9;                     // wie schnell die Kamera nachzieht (1/s)
+const YAW_MAX = 50 * Math.PI / 180;       // höchstens 50°/s
+const COS_FULL = Math.cos(70 * Math.PI / 180), COS_NONE = Math.cos(115 * Math.PI / 180);
+const moveDir = { x: 0, z: 0, on: false }; // gewollte Laufrichtung (Welt), aus dem Joystick
+// Joystick relativ zur Kamera: „oben“ ist dort, wohin die Kamera beim Aufsetzen des Daumens schaut.
+// Solange der Daumen bleibt, bleibt die Richtung fest – so läuft Chaska geradeaus weiter,
+// während die Kamera sich zu ihr dreht (kein Im-Kreis-Laufen).
+let frameYaw = 0, held = false;
+function toWorld(inp) {
+  const active = Math.hypot(inp.x, inp.y) > 0.05;
+  if (!active || !held) frameYaw = cam.yaw;
+  held = active;
+  const c = Math.cos(frameYaw), s = Math.sin(frameYaw);
+  const x = inp.x * c + inp.y * s, z = -inp.x * s + inp.y * c;
+  const m = Math.hypot(x, z);
+  moveDir.on = m > 0.3; if (moveDir.on) { moveDir.x = x / m; moveDir.z = z / m; }
+  return { x, y: z };
+}
 const CAM_OFFSET = new THREE.Vector3();
 const LOOK_OFFSET = new THREE.Vector3(0, 0.7, -0.2);
 function updateCamRig(dt) {
@@ -43,9 +64,20 @@ function updateCamRig(dt) {
   cam.dist += (goal.dist - cam.dist) * k;
   cam.deg += (goal.deg - cam.deg) * k;
   cam.lookY += (goal.lookY - cam.lookY) * k;
-  const r = cam.deg * Math.PI / 180;
-  CAM_OFFSET.set(0, cam.dist * Math.sin(r), cam.dist * Math.cos(r));
-  LOOK_OFFSET.y = cam.lookY;
+  if (moveDir.on && !task) {
+    const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);           // Blickrichtung der Kamera
+    const dot = fx * moveDir.x + fz * moveDir.z;                       // 1 = vorwärts, 0 = seitlich, -1 = zurück
+    const w = THREE.MathUtils.clamp((dot - COS_NONE) / (COS_FULL - COS_NONE), 0, 1);
+    if (w > 0) {
+      const target = Math.atan2(-moveDir.x, -moveDir.z);
+      let d = target - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      const step = THREE.MathUtils.clamp(d * YAW_RATE * w * Math.min(1, speed + 0.2) * dt, -YAW_MAX * dt, YAW_MAX * dt);
+      cam.yaw += step;
+    }
+  }
+  const r = cam.deg * Math.PI / 180, h = cam.dist * Math.cos(r);
+  CAM_OFFSET.set(Math.sin(cam.yaw) * h, cam.dist * Math.sin(r), Math.cos(cam.yaw) * h);
+  LOOK_OFFSET.set(-Math.sin(cam.yaw) * 0.2, cam.lookY, -Math.cos(cam.yaw) * 0.2);
 }
 { const r = cam.deg * Math.PI / 180; CAM_OFFSET.set(0, cam.dist * Math.sin(r), cam.dist * Math.cos(r)); }
 
@@ -91,7 +123,7 @@ let frames = 0, fpsT = 0, fps = 0;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
-  player.update(dt, joy.read());
+  player.update(dt, toWorld(joy.read()));
   interaction.update(dt);
   surprises.update(dt);
 
