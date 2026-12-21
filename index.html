@@ -21,6 +21,15 @@
 <div id="counter"></div>
 <button id="action" type="button"><span class="spark">✦</span> Ansehen</button>
 <div id="toast"></div>
+<div id="surprise" role="dialog" aria-modal="true">
+  <div class="polaroid">
+    <div class="count"></div>
+    <img alt="">
+    <h3></h3>
+    <p></p>
+    <button type="button">Hihi, weiter <span class="spark">✦</span></button>
+  </div>
+</div>
 <div id="card" role="dialog" aria-modal="true">
   <div class="paper">
     <div class="find"></div>
@@ -30,7 +39,13 @@
     <button type="button">Weiter <span class="spark">✦</span></button>
   </div>
 </div>
-<div id="loading"><div class="title">Chaskas Abenteuer</div><div class="bar"><div id="bar"></div></div><div id="loadtext">lädt…</div></div>
+<div id="loading"><div class="title">Chaskas Abenteuer</div><div class="bar"><div id="bar"></div></div><div id="loadtext">lädt…</div>
+  <form id="pwform" autocomplete="off">
+    <input id="pw" type="password" placeholder="Passwort" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+    <button type="submit">Los <span class="spark">✦</span></button>
+    <div id="pwerr"></div>
+  </form>
+</div>
 <div id="debug"></div>
 <script type="module" src="js/main.js"></script>
 </body>
