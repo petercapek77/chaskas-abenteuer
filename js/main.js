@@ -22,9 +22,9 @@ const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 38);
 //   steht sie: 7.0 m · läuft sie: bis 7.6 m (mehr Überblick) · Aufgabe (aufheben, Geschenk): 4.4 m, flacher, näher an ihr Gesicht
 const Q = new URLSearchParams(location.search);
 const CAM = {
-  stand: { dist: +(Q.get('dist') || 7.0), deg: +(Q.get('cam') || 35), lookY: 0.7 },
-  walk:  { dist: 7.6, deg: 35, lookY: 0.7 },
-  task:  { dist: 4.4, deg: 27, lookY: 0.95 },
+  stand: { dist: +(Q.get('dist') || 7.0), deg: +(Q.get('cam') || 30), lookY: 0.7 },
+  walk:  { dist: 7.6, deg: 30, lookY: 0.7 },
+  task:  { dist: 4.4, deg: 24, lookY: 0.95 },
 };
 const cam = { dist: CAM.stand.dist, deg: CAM.stand.deg, lookY: CAM.stand.lookY, move: 0, yaw: 0 };
 // Drehung der Kamera um Chaska (yaw 0 = Kamera im Süden, Blick nach Norden).
