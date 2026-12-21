@@ -148,13 +148,25 @@ function buildGround(scene) {
     grd.addColorStop(0, `rgba(${c},.35)`); grd.addColorStop(1, `rgba(${c},0)`);
     g.fillStyle = grd; g.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
+  // Weiche Kanten ohne ctx.filter (Safari/iPhone kennt den Canvas-Blur nicht):
+  // viele halbtransparente Lagen, außen breit und zart, innen schmal – sieht überall gleich aus.
+  const FEATHER = 16, LAYER_A = 0.14;
   const line = (pts, width, style, blur = 0) => {
-    g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
-    g.strokeStyle = style; g.lineWidth = width * sx; g.filter = blur ? `blur(${blur}px)` : 'none';
-    g.beginPath(); pts.forEach((p, i) => { const [x, y] = P(...p); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); g.restore();
+    g.save(); g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = style;
+    g.beginPath(); pts.forEach((p, i) => { const [x, y] = P(...p); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+    const w = width * sx;
+    if (!blur) { g.lineWidth = w; g.stroke(); g.restore(); return; }
+    g.globalAlpha = LAYER_A;
+    for (let i = 0; i <= FEATHER; i++) { g.lineWidth = Math.max(1, w + 4 * blur * (1 - 2 * i / FEATHER)); g.stroke(); }
+    g.restore();
+  };
+  const softEllipse = (x, y, rx, ry, style, blur) => {
+    g.save(); g.fillStyle = style; g.globalAlpha = LAYER_A;
+    for (let i = 0; i <= FEATHER; i++) { const d = 2 * blur * (1 - 2 * i / FEATHER); g.beginPath(); g.ellipse(x, y, Math.max(1, rx + d), Math.max(1, ry + d), 0, 0, 7); g.fill(); }
+    g.restore();
   };
   // Dorfplatz
-  { const [x, y] = P(...L.plaza); g.save(); g.filter = 'blur(6px)'; g.fillStyle = '#ddd2c6'; g.beginPath(); g.ellipse(x, y, 10 * sx, 9.5 * sy, 0, 0, 7); g.fill(); g.restore(); }
+  { const [x, y] = P(...L.plaza); softEllipse(x, y, 10 * sx, 9.5 * sy, '#ddd2c6', 6); }
   // Trampelpfad
   line(L.path, 3.2, '#e2dad6', 8);
   line(L.path, 1.9, '#d9cfc6', 4);
@@ -162,7 +174,7 @@ function buildGround(scene) {
   line(L.creek, 5.0, '#c9d6ea', 4);
   line(L.creek, 3.4, '#4f86b8', 2);
   line(L.creek, 2.2, '#5f9bd0', 3);
-  g.save(); g.filter = 'blur(2px)'; g.fillStyle = '#cfeaf8'; g.beginPath();
+  g.save(); g.fillStyle = '#cfeaf8'; g.beginPath();
   L.ice.forEach((p, i) => { const [x, y] = P(...p); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath(); g.fill();
   g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2;
   for (let i = 0; i < 14; i++) { const x0 = 39 + rnd() * 18, z0 = creekZ(x0) - 1.5 + rnd() * 3; const [a, b] = P(x0, z0); g.beginPath(); g.moveTo(a, b); g.lineTo(a + (rnd() - .5) * 50, b + (rnd() - .5) * 20); g.stroke(); }
