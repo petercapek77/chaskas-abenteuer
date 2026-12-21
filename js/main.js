@@ -18,8 +18,11 @@ renderer.toneMappingExposure = 0.95;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 38);
-// Kamera schräg von oben (~45°), hinter Chaska im Süden
-const CAM_OFFSET = new THREE.Vector3(0, 5.33, 5.9);
+// Kamera schräg von oben, hinter Chaska im Süden. Abstand 7.95 m, Neigung CAM_DEG
+// (vorher 42°; flacher = man sieht weiter nach vorne). Zum Ausprobieren: ?cam=30
+const CAM_DEG = +(new URLSearchParams(location.search).get('cam') || 35);
+const CAM_DIST = 7.95;
+const CAM_OFFSET = new THREE.Vector3(0, CAM_DIST * Math.sin(CAM_DEG * Math.PI / 180), CAM_DIST * Math.cos(CAM_DEG * Math.PI / 180));
 const LOOK_OFFSET = new THREE.Vector3(0, 0.7, -0.2);
 
 function resize() {
