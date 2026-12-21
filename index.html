@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2b3558">
+<title>Chaskas Abenteuer</title>
+<link rel="stylesheet" href="css/game.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="joystick"><div id="knob"></div></div>
+<div id="counter"></div>
+<button id="action" type="button"><span class="spark">✦</span> Ansehen</button>
+<div id="toast"></div>
+<div id="card" role="dialog" aria-modal="true">
+  <div class="paper">
+    <div class="find"></div>
+    <h2></h2>
+    <img alt="" hidden>
+    <div class="text"></div>
+    <button type="button">Weiter <span class="spark">✦</span></button>
+  </div>
+</div>
+<div id="loading"><div class="title">Chaskas Abenteuer</div><div class="bar"><div id="bar"></div></div><div id="loadtext">lädt…</div></div>
+<div id="debug"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
