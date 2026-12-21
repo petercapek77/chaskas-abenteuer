@@ -18,12 +18,36 @@ renderer.toneMappingExposure = 0.95;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 38);
-// Kamera schräg von oben, hinter Chaska im Süden. Abstand CAM_DIST, Neigung CAM_DEG
-// (vorher 42°; flacher = man sieht weiter nach vorne). Zum Ausprobieren: ?cam=30
-const CAM_DEG = +(new URLSearchParams(location.search).get('cam') || 35);
-const CAM_DIST = +(new URLSearchParams(location.search).get("dist") || 7.0); // vorher 7.95
-const CAM_OFFSET = new THREE.Vector3(0, CAM_DIST * Math.sin(CAM_DEG * Math.PI / 180), CAM_DIST * Math.cos(CAM_DEG * Math.PI / 180));
+// Kamera schräg von oben, hinter Chaska im Süden – mit „intelligenter“ Führung:
+//   steht sie: 7.0 m · läuft sie: bis 7.6 m (mehr Überblick) · Aufgabe (aufheben, Geschenk): 4.4 m, flacher, näher an ihr Gesicht
+const Q = new URLSearchParams(location.search);
+const CAM = {
+  stand: { dist: +(Q.get('dist') || 7.0), deg: +(Q.get('cam') || 35), lookY: 0.7 },
+  walk:  { dist: 7.6, deg: 35, lookY: 0.7 },
+  task:  { dist: 4.4, deg: 27, lookY: 0.95 },
+};
+const cam = { dist: CAM.stand.dist, deg: CAM.stand.deg, lookY: CAM.stand.lookY, move: 0 };
+const CAM_OFFSET = new THREE.Vector3();
 const LOOK_OFFSET = new THREE.Vector3(0, 0.7, -0.2);
+function updateCamRig(dt) {
+  // Laufen weich mitteln, damit kurzes Anhalten nicht gleich zoomt
+  const speed = Math.hypot(player.vel.x, player.vel.z) / 1.3;
+  cam.move += (Math.min(1, speed) - cam.move) * (1 - Math.exp(-(speed > cam.move ? 1.2 : 0.8) * dt));
+  const task = player.locked;
+  const goal = task ? CAM.task : {
+    dist: CAM.stand.dist + (CAM.walk.dist - CAM.stand.dist) * cam.move,
+    deg: CAM.stand.deg, lookY: CAM.stand.lookY,
+  };
+  // Hinein zur Aufgabe zügig, wieder hinaus gemächlich
+  const k = 1 - Math.exp(-(task ? 2.2 : 1.1) * dt);
+  cam.dist += (goal.dist - cam.dist) * k;
+  cam.deg += (goal.deg - cam.deg) * k;
+  cam.lookY += (goal.lookY - cam.lookY) * k;
+  const r = cam.deg * Math.PI / 180;
+  CAM_OFFSET.set(0, cam.dist * Math.sin(r), cam.dist * Math.cos(r));
+  LOOK_OFFSET.y = cam.lookY;
+}
+{ const r = cam.deg * Math.PI / 180; CAM_OFFSET.set(0, cam.dist * Math.sin(r), cam.dist * Math.cos(r)); }
 
 function resize() {
   const w = innerWidth, h = innerHeight;
@@ -57,7 +81,7 @@ const surprises = createSurprises(scene, player, password);
 player.loadExtra(loader); // Aufheben, Hüpfen, Tanzen im Hintergrund nachladen
 
 // Zum Testen von außen
-window.game = { scene, camera, player, renderer, joy, interaction, surprises };
+window.game = { scene, camera, player, renderer, joy, interaction, surprises, cam };
 
 const clock = new THREE.Clock();
 const camTarget = new THREE.Vector3();
@@ -71,6 +95,7 @@ renderer.setAnimationLoop(() => {
   interaction.update(dt);
   surprises.update(dt);
 
+  updateCamRig(dt);
   camTarget.copy(player.pos).add(LOOK_OFFSET);
   const want = camTarget.clone().add(CAM_OFFSET);
   camera.position.lerp(want, 1 - Math.exp(-5 * dt));
