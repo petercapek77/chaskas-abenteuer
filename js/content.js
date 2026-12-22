@@ -6,11 +6,9 @@
 //   img    – optional: Pfad zu einem Foto, z. B. 'assets/fotos/g1.jpg'
 
 export const CONTENT = {
-  // G1 ist ein Film (siehe FILMS in ueberraschung.js)
+  // G1 und G3 sind Filme (siehe FILMS in ueberraschung.js)
   G2: { title: 'Platzhalter 2 · Der Schneemann',
         text: 'Hier kommt die zweite Erinnerung hin.' },
-  G3: { title: 'Platzhalter 3 · Das Eis',
-        text: 'Hier kommt die dritte Erinnerung hin.' },
   G4: { title: 'Platzhalter 4 · Die Lichtung',
         text: 'Hier kommt die vierte Erinnerung hin.' },
   G5: { title: 'Platzhalter 5 · Der hohle Baum',

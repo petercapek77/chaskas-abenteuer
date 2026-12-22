@@ -12,7 +12,7 @@ import { createCoffee } from './kaffee.js';
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
 const canvas = document.getElementById('game');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -97,7 +97,7 @@ function resize() {
 }
 addEventListener('resize', resize); resize();
 
-const bar = document.getElementById('bar'), loadText = document.getElementById('loadtext');
+const bar = document.getElementById('bar');
 let pWorld = 0, pPlayer = 0;
 const progress = () => { const p = 0.7 * pWorld + 0.3 * pPlayer; bar.style.width = (p * 100).toFixed(0) + '%'; };
 
@@ -113,7 +113,7 @@ player.spawn(L.start);
 camera.position.copy(player.pos).add(CAM_OFFSET);
 // Passwort: einmal richtig eingegeben, merkt sich das Gerät es
 const password = await askPassword();
-document.getElementById('loading').classList.add('done');
+{ const box = document.getElementById('loading'); box.classList.add('done'); setTimeout(() => box.remove(), 1000); }
 const interaction = createInteraction(player, createCoffee(scene, camera, player));
 const surprises = createSurprises(scene, player, password);
 const footprints = createFootprints(scene, player);

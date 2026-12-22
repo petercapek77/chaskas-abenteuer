@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { inIce } from './layout.js';
+import { skipBody } from './player.js';
 
 // Fußspuren im Schnee, genau unter Chaskas Schuhen:
 //  · Form und Größe werden beim Start aus den Sohlen-Vertices des Modells gemessen
@@ -83,6 +84,7 @@ export function createFootprints(scene, player) {
         #include <fog_fragment>
       }`,
   });
+  skipBody(mat);
   const mesh = new THREE.InstancedMesh(geo, mat, MAX);
   mesh.frustumCulled = false;
   mesh.renderOrder = 1;

@@ -11,7 +11,7 @@ import { createRiddle, createGoldHeart } from './raetsel.js';
 // Sind alle gefunden, liegt unter dem großen Weihnachtsbaum das Finale-Geschenk mit dem Rätsel.
 const SAVE_KEY = 'chaska-geschenke';
 const FINALE_POS = [L.bigTree[0], L.bigTree[1] + 5];
-const FILMS = { G1: 'film1' };   // Geschenk → assets/geheim/<name>a.bin + <name>b.bin (MP4 in zwei Hälften) und <name>p.bin (Vorschaubild)
+const FILMS = { G1: 'film1', G3: 'film2' };   // Geschenk → assets/geheim/<name>a.bin + <name>b.bin (MP4 in zwei Hälften) und <name>p.bin (Vorschaubild)
 const COLORS = [0xc8323c, 0x2f8f5b, 0x3f6fc4, 0xd9587f, 0x7d53b5, 0xd8792f];
 
 export function createSurprises(scene, player, password) {
@@ -31,10 +31,11 @@ export function createSurprises(scene, player, password) {
 
   const posters = {}, films = {};
   const fetchFilm = id => (films[id] = loadImage([FILMS[id] + 'a.bin', FILMS[id] + 'b.bin'], password, 'video/mp4'));
-  for (const id in FILMS) {
-    loadImage(FILMS[id] + 'p.bin', password).then(u => { posters[id] = u; }).catch(e => console.warn(e));
-    if (!opened.has(id)) fetchFilm(id).catch(e => console.warn(e));
-  }
+  for (const id in FILMS) loadImage(FILMS[id] + 'p.bin', password).then(u => { posters[id] = u; }).catch(e => console.warn(e));
+  // Nacheinander vorladen, damit der erste Film schnell da ist
+  (async () => {
+    for (const id in FILMS) if (!opened.has(id)) await (films[id] || fetchFilm(id)).catch(e => { console.warn(e); films[id] = null; });
+  })();
 
   const gifts = ids.map((id, i) => makeGift(scene, id, L.gifts[id], COLORS[i % COLORS.length], 1, opened.has(id) ? 'off' : 'on'));
   const finale = makeGift(scene, 'FINALE', FINALE_POS, COLORS[0], 2, count() >= total && !opened.has('FINALE') ? 'on' : 'off');

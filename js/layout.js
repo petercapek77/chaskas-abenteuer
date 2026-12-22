@@ -21,7 +21,7 @@ export const L = {
     G1: [18.6, 144.6], G2: [22.2, 140.8], G3: [50, 114], G4: [46, 90], G5: [12.6, 78.6], G6: [32.4, 40.2],
     u1: [12.8, 137.6],  // hinter der Hütte
     u5: [39.0, 17.5],   // hinter dem Haus am Dorfplatz
-    u6: [21.0, 29.5],   // neben dem Café Tatti
+    u6: [30.6, 33.0],   // direkt vor dem Café Tatti (Foto: Warten auf den Kaffee)
   },
   coffee: [28.9, 35.2],   // vor der Tür von Tatti
 };

@@ -14,6 +14,17 @@ const MAX_SPEED = 1.3;   // m/s
 const RADIUS = 0.38;
 const IDLE_SHRUG_AFTER = 20; // Sekunden
 
+// Schatten und Lichtkreis liegen knapp über dem Boden und würden sonst die Schuhspitzen überdecken:
+// Chaska markiert ihre Bildpunkte im Stencil-Puffer, die Bodeneffekte lassen sie dort aus.
+function markBody(mat) {
+  mat.stencilWrite = true; mat.stencilRef = 1;
+  mat.stencilFunc = THREE.AlwaysStencilFunc; mat.stencilZPass = THREE.ReplaceStencilOp;
+}
+export function skipBody(mat) {
+  mat.stencilWrite = true; mat.stencilRef = 1; mat.stencilWriteMask = 0;
+  mat.stencilFunc = THREE.NotEqualStencilFunc;
+}
+
 export class Player {
   constructor() {
     this.pos = new THREE.Vector3();
@@ -35,7 +46,7 @@ export class Player {
     }));
     const base = results.find(([n]) => n === 'walk')[1];
     this.model = base.scene;
-    this.model.traverse(m => { if (m.isMesh) { m.frustumCulled = false; if (m.material) { m.material.metalness = 0; } } });
+    this.model.traverse(m => { if (m.isMesh) { m.frustumCulled = false; if (m.material) { m.material.metalness = 0; markBody(m.material); } } });
     this.root = new THREE.Group();
     // Grundstellung des Lauf-Körpers merken, bevor irgendetwas animiert wird
     const targetRest = restPose(this.model);
@@ -78,6 +89,7 @@ export class Player {
     g2.fillStyle = grd; g2.fillRect(0, 0, 64, 64);
     this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
     this.shadow.rotation.x = -Math.PI / 2;
+    skipBody(this.shadow.material);
     scene.add(this.shadow);
 
     // heller Lichtkreis unter den Füßen, damit man sie immer sofort findet
@@ -88,6 +100,7 @@ export class Player {
     rg.fillStyle = rgr; rg.fillRect(0, 0, 128, 128);
     this.ring = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(rc), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.ring.rotation.x = -Math.PI / 2;
+    skipBody(this.ring.material);
     scene.add(this.ring);
 
     // sanftes Licht von vorn oben, damit Jacke und Gesicht in der Dämmerung nicht absaufen
