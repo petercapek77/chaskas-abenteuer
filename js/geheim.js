@@ -36,8 +36,11 @@ export async function loadText(name, password) {
   return JSON.parse(new TextDecoder().decode(await decrypt(await fetchBin(name), password)));
 }
 
-// Liefert eine Bild-URL (blob:) für ein verschlüsseltes JPEG
-export async function loadImage(name, password) {
-  const out = await decrypt(await fetchBin(name), password);
-  return URL.createObjectURL(new Blob([out], { type: 'image/jpeg' }));
+// Liefert eine URL (blob:) für ein verschlüsseltes JPEG oder, mit type 'video/mp4', für einen Film.
+// Große Dateien liegen in Teilen vor: dann ist name eine Liste, die Teile werden aneinandergehängt.
+export async function loadImage(name, password, type = 'image/jpeg') {
+  const parts = await Promise.all([].concat(name).map(fetchBin));
+  const data = parts.length === 1 ? parts[0] : await new Blob(parts).arrayBuffer();
+  const out = await decrypt(data, password);
+  return URL.createObjectURL(new Blob([out], { type }));
 }

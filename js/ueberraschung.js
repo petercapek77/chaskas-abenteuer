@@ -5,10 +5,11 @@ import { CONTENT, ALL_DONE_HINT } from './content.js';
 import { loadText, loadImage } from './geheim.js';
 
 // Alle versteckten Geschenke. Läuft Chaska hinein, hüpft sie, das Geschenk springt auf und
-//   u… → ein Foto (Polaroid, verschlüsselt)   ·   G… → eine Erinnerungskarte
+//   u… → ein Foto (Polaroid, verschlüsselt)   ·   FILMS → ein Kurzfilm (verschlüsselt)   ·   G… → eine Erinnerungskarte
 // Sind alle gefunden, liegt unter dem großen Weihnachtsbaum das Finale-Geschenk.
 const SAVE_KEY = 'chaska-geschenke';
 const FINALE_POS = [L.bigTree[0], L.bigTree[1] + 5];
+const FILMS = { G1: 'film1' };   // Geschenk → assets/geheim/<name>a.bin + <name>b.bin (MP4 in zwei Hälften) und <name>p.bin (Vorschaubild)
 const COLORS = [0xc8323c, 0x2f8f5b, 0x3f6fc4, 0xd9587f, 0x7d53b5, 0xd8792f];
 
 export function createSurprises(scene, player, password) {
@@ -24,12 +25,19 @@ export function createSurprises(scene, player, password) {
   loadText('texte.bin', password).then(t => { texts = t; }).catch(e => console.warn(e));
   for (const id of ids.filter(i => i[0] === 'u')) loadImage(id + '.bin', password).then(u => { images[id] = u; }).catch(e => console.warn(e));
 
+  const posters = {}, films = {};
+  const fetchFilm = id => (films[id] = loadImage([FILMS[id] + 'a.bin', FILMS[id] + 'b.bin'], password, 'video/mp4'));
+  for (const id in FILMS) {
+    loadImage(FILMS[id] + 'p.bin', password).then(u => { posters[id] = u; }).catch(e => console.warn(e));
+    if (!opened.has(id)) fetchFilm(id).catch(e => console.warn(e));
+  }
+
   const gifts = ids.map((id, i) => makeGift(scene, id, L.gifts[id], COLORS[i % COLORS.length], 1, opened.has(id) ? 'off' : 'on'));
   const finale = makeGift(scene, 'FINALE', FINALE_POS, COLORS[0], 2, count() >= total && !opened.has('FINALE') ? 'on' : 'off');
   gifts.push(finale);
 
   const $ = id => document.getElementById(id);
-  const photo = $('surprise'), card = $('card'), counter = $('counter'), toast = $('toast');
+  const photo = $('surprise'), card = $('card'), film = $('film'), counter = $('counter'), toast = $('toast');
   let busy = false, timer = 0, pendingId = null;
 
   const updateCounter = () => {
@@ -60,9 +68,41 @@ export function createSurprises(scene, player, password) {
     card.classList.add('show');
   };
 
-  for (const box of [photo, card]) box.querySelector('button').addEventListener('click', () => {
+  // Film: Safari erlaubt Ton nur nach Antippen, deshalb startet ihn der Play-Knopf.
+  // Zustände (data-state): load → ready → playing ⇄ ready → ended; fail, wenn er nicht geladen werden konnte
+  const video = film.querySelector('video');
+  const filmState = s => { film.dataset.state = s; };
+  let filmId = null;
+  const prepareFilm = id => {
+    filmState('load');
+    (films[id] || fetchFilm(id)).then(u => {
+      if (filmId !== id) return;
+      video.src = u; video.load();
+      filmState('ready');
+    }).catch(e => { console.warn(e); films[id] = null; if (filmId === id) filmState('fail'); });
+  };
+  const showFilm = id => {
+    filmId = id;
+    film.querySelector('.count').textContent = label(id);
+    film.querySelector('h3').textContent = (texts[id] || {}).title || '';
+    if (posters[id]) video.poster = posters[id];
+    film.classList.add('show');
+    prepareFilm(id);
+  };
+  film.querySelector('.screen').addEventListener('click', () => {
+    const s = film.dataset.state;
+    if (s === 'fail') prepareFilm(filmId);
+    else if (s === 'playing') video.pause();
+    else if (s === 'ready' || s === 'ended') video.play().catch(e => { console.warn(e); filmState('ready'); });
+  });
+  video.addEventListener('playing', () => filmState('playing'));
+  video.addEventListener('pause', () => { if (!video.ended && film.dataset.state === 'playing') filmState('ready'); });
+  video.addEventListener('ended', () => filmState('ended'));
+
+  for (const box of [photo, card, film]) box.querySelector('button').addEventListener('click', () => {
     if (!box.classList.contains('show')) return;
     box.classList.remove('show');
+    if (box === film) { filmId = null; video.pause(); }
     player.locked = false;
     busy = false;
     if (count() >= total && finale.state === 'off' && !opened.has('FINALE')) {
@@ -75,10 +115,11 @@ export function createSurprises(scene, player, password) {
 
   return {
     gifts,
+    get filmOpen() { return filmId !== null; },
     update(dt) {
       if (busy) {
         if (pendingId && (timer -= dt) <= 0) {
-          (pendingId[0] === 'u' ? showPhoto : showCard)(pendingId);
+          (FILMS[pendingId] ? showFilm : pendingId[0] === 'u' ? showPhoto : showCard)(pendingId);
           pendingId = null;
         }
         return;
