@@ -5,6 +5,11 @@ html, body {
   font-family: -apple-system, system-ui, sans-serif;
 }
 #game { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; }
+/* Als App (index.html setzt .app): Body so hoch wie der ganze Bildschirm; durch transform richten sich
+   alle fixierten Elemente nach dem Body statt nach der zu kleinen Höhe, die iOS meldet */
+html.app, html.app body { height: var(--app-h); overflow: visible; }
+html.app body { transform: translateZ(0); }
+html.app #game { height: var(--app-h); }
 
 #joystick {
   position: fixed; left: 50%; bottom: calc(34px + env(safe-area-inset-bottom));
@@ -31,7 +36,7 @@ html, body {
 @keyframes artzoom { from { transform: scale(1); } to { transform: scale(1.09); } }
 #loading .flakes { position: absolute; inset: 0; pointer-events: none; }
 #loading .flakes i { position: absolute; top: -12px; border-radius: 50%; background: #fff; animation: flake linear infinite; }
-@keyframes flake { to { transform: translate3d(var(--drift), 104vh, 0); } }
+@keyframes flake { to { transform: translate3d(var(--drift), 114vh, 0); } }
 #loading .title {
   position: absolute; left: 0; right: 0; top: calc(6.5vh + env(safe-area-inset-top)); text-align: center;
   font: italic 700 46px/1.02 Georgia, "Times New Roman", serif; letter-spacing: .5px; padding: 0 12px 8px;
