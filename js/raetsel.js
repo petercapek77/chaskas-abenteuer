@@ -47,7 +47,7 @@ export function createRiddle() {
       slot.classList.add('wait');
       const big = el('div', 'flyletter', document.body, ch);
       const r = slot.getBoundingClientRect();
-      const dx = r.left + r.width / 2 - innerWidth / 2, dy = r.top + r.height / 2 - innerHeight * 0.42;
+      const dx = r.left + r.width / 2 - innerWidth / 2, dy = r.top + r.height / 2 - document.body.clientHeight * 0.42;
       const c = 'translate(-50%, -50%)';
       await big.animate([
         { transform: `${c} scale(0) rotate(-40deg)`, opacity: 0 },

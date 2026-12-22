@@ -28,6 +28,9 @@
 
   // Bildschirmtastatur: Passwortfeld über die Tastatur heben
   const vv = window.visualViewport;
-  const lift = () => box.style.setProperty('--kb', Math.max(0, innerHeight - vv.height - vv.offsetTop) + 'px');
+  const lift = () => {
+    const open = innerHeight - vv.height > 120;
+    box.style.setProperty('--kb', (open ? Math.max(0, document.body.clientHeight - vv.height - vv.offsetTop) : 0) + 'px');
+  };
   if (vv) { vv.addEventListener('resize', lift); vv.addEventListener('scroll', lift); }
 })();

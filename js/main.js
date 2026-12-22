@@ -88,7 +88,7 @@ function updateCamRig(dt) {
 { const r = cam.deg * Math.PI / 180; CAM_OFFSET.set(0, cam.dist * Math.sin(r), cam.dist * Math.cos(r)); }
 
 function resize() {
-  const w = innerWidth, h = innerHeight;
+  const w = innerWidth, h = document.body.clientHeight || innerHeight;   // Body = ganzer Bildschirm, siehe html.app
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   // Im Querformat etwas näher, im Hochformat etwas weiter weg
