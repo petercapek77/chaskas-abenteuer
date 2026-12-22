@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#2b3558">
 <title>Chaskas Abenteuer</title>
+<link rel="preload" as="image" href="assets/bilder/ladebild.jpg" fetchpriority="high">
 <link rel="stylesheet" href="css/game.css">
 <script type="importmap">
 { "imports": {
@@ -28,7 +29,7 @@
     <img alt="">
     <h3></h3>
     <p></p>
-    <button type="button">Hihi, weiter <span class="spark">✦</span></button>
+    <button type="button">Hihi haha, weiter <span class="spark">✦</span></button>
   </div>
 </div>
 <div id="card" role="dialog" aria-modal="true">
@@ -51,13 +52,20 @@
     <button type="button">Weiter <span class="spark">✦</span></button>
   </div>
 </div>
-<div id="loading"><div class="title">Chaskas Abenteuer</div><div class="bar"><div id="bar"></div></div><div id="loadtext">lädt…</div>
+<div id="loading">
+  <img class="art" src="assets/bilder/ladebild.jpg" alt="">
+  <div class="flakes"></div>
+  <div class="title"><span>Chaskas</span> Abenteuer</div>
+  <div class="foot">
+  <div class="bar"><div id="bar"></div></div><div id="loadtext">lädt…</div>
   <form id="pwform" autocomplete="off">
     <input id="pw" type="password" placeholder="Passwort" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
     <button type="submit">Los <span class="spark">✦</span></button>
     <div id="pwerr"></div>
   </form>
+  </div>
 </div>
+<script src="js/ladebild.js"></script>
 <div id="debug"></div>
 <script type="module" src="js/main.js"></script>
 </body>
