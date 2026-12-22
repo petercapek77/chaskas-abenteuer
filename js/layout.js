@@ -16,7 +16,14 @@ export const L = {
   cafe: [25, 35], cafeTables: [[28.5, 38.7], [28.5, 31.6]],
   market: [34.8, 37], houses: [[35.2, 22], [24.8, 20], [35.2, 47]],
   bigTree: [30, 12], plaza: [30, 15],
-  golden: { G1: [18.6, 144.6], G2: [22.2, 140.8], G3: [50, 114], G4: [46, 90], G5: [11, 77], G6: [32.4, 40.2], G7: [28.9, 35.2] },
+// Geschenke: G1–G6 mit Erinnerungskarte, u1–u6 mit Foto (verschlüsselt)
+  gifts: {
+    G1: [18.6, 144.6], G2: [22.2, 140.8], G3: [50, 114], G4: [46, 90], G5: [12.6, 78.6], G6: [32.4, 40.2],
+    u1: [12.8, 137.6],  // hinter der Hütte
+    u5: [39.0, 17.5],   // hinter dem Haus am Dorfplatz
+    u6: [21.0, 29.5],   // neben dem Café Tatti
+  },
+  coffee: [28.9, 35.2],   // vor der Tür von Tatti
 };
 
 // Wald: gleiche Verteilung wie im Grundriss (deterministisch)

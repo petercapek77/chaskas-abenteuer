@@ -1,65 +1,96 @@
 import * as THREE from 'three';
 import { animated } from './world.js';
+import { L } from './layout.js';
+import { CONTENT, ALL_DONE_HINT } from './content.js';
 import { loadText, loadImage } from './geheim.js';
 
-// Versteckte Geschenke abseits des Weges. Läuft Chaska hinein, hüpft sie und ein Foto erscheint.
-const SPOTS = {
-  u1: [12.8, 137.6],  // hinter der Hütte
-  u2: [12.6, 91.5],   // am Felsen im Wald
-  u3: [55.0, 114.5],  // am Ende der Eisfläche
-  u4: [46.5, 71.5],   // am Felsen im Osten
-  u5: [39.0, 17.5],   // hinter dem Haus am Dorfplatz
-  u6: [21.0, 29.5],   // neben dem Café Tatti
-};
-const REACH = 1.1;
-const SAVE_KEY = 'chaska-ueberraschungen';
+// Alle versteckten Geschenke. Läuft Chaska hinein, hüpft sie, das Geschenk springt auf und
+//   u… → ein Foto (Polaroid, verschlüsselt)   ·   G… → eine Erinnerungskarte
+// Sind alle gefunden, liegt unter dem großen Weihnachtsbaum das Finale-Geschenk.
+const SAVE_KEY = 'chaska-geschenke';
+const FINALE_POS = [L.bigTree[0], L.bigTree[1] + 5];
+const COLORS = [0xc8323c, 0x2f8f5b, 0x3f6fc4, 0xd9587f, 0x7d53b5, 0xd8792f];
 
 export function createSurprises(scene, player, password) {
-  const ids = Object.keys(SPOTS);
+  const ids = Object.keys(L.gifts), total = ids.length;
   if (new URLSearchParams(location.search).has('reset')) localStorage.removeItem(SAVE_KEY);
   let opened = new Set();
-  try { opened = new Set(JSON.parse(localStorage.getItem(SAVE_KEY) || '[]')); } catch {}
+  try { opened = new Set(JSON.parse(localStorage.getItem(SAVE_KEY) || '[]').filter(id => ids.includes(id) || id === 'FINALE')); } catch {}
+  const count = () => ids.filter(id => opened.has(id)).length;
 
   // Inhalte im Hintergrund entschlüsseln
   let texts = {};
   const images = {};
   loadText('texte.bin', password).then(t => { texts = t; }).catch(e => console.warn(e));
-  for (const id of ids) loadImage(id + '.bin', password).then(u => { images[id] = u; }).catch(e => console.warn(e));
+  for (const id of ids.filter(i => i[0] === 'u')) loadImage(id + '.bin', password).then(u => { images[id] = u; }).catch(e => console.warn(e));
 
-  const gifts = ids.filter(id => !opened.has(id)).map(id => makeGift(scene, id, SPOTS[id]));
+  const gifts = ids.map((id, i) => makeGift(scene, id, L.gifts[id], COLORS[i % COLORS.length], 1, opened.has(id) ? 'off' : 'on'));
+  const finale = makeGift(scene, 'FINALE', FINALE_POS, COLORS[0], 2, count() >= total && !opened.has('FINALE') ? 'on' : 'off');
+  gifts.push(finale);
 
-  const box = document.getElementById('surprise');
-  const img = box.querySelector('img'), title = box.querySelector('h3'), text = box.querySelector('p'), count = box.querySelector('.count');
+  const $ = id => document.getElementById(id);
+  const photo = $('surprise'), card = $('card'), counter = $('counter'), toast = $('toast');
   let busy = false, timer = 0, pendingId = null;
 
-  box.querySelector('button').addEventListener('click', () => {
+  const updateCounter = () => {
+    counter.textContent = `🎁 ${count()} / ${total}`;
+    counter.classList.toggle('complete', count() >= total);
+  };
+  updateCounter();
+
+  const label = id => id === 'FINALE' ? 'Das letzte Geschenk' : `Geschenk ${count()} / ${total}`;
+
+  const showPhoto = id => {
+    const t = texts[id] || { title: 'Überraschung!', text: '' }, img = photo.querySelector('img');
+    photo.querySelector('h3').textContent = t.title;
+    photo.querySelector('p').textContent = t.text;
+    photo.querySelector('.count').textContent = label(id);
+    if (images[id]) { img.src = images[id]; img.hidden = false; } else img.hidden = true;
+    photo.classList.add('show');
+  };
+
+  const showCard = id => {
+    const c = CONTENT[id] || { title: id, text: '' }, img = card.querySelector('img');
+    card.querySelector('.find').textContent = label(id);
+    card.querySelector('h2').textContent = c.title;
+    card.querySelector('.text').replaceChildren(...String(c.text).split(/\n\n+/).map(para => {
+      const p = document.createElement('p'); p.textContent = para; return p;
+    }));
+    if (c.img) { img.src = c.img; img.hidden = false; } else { img.hidden = true; img.removeAttribute('src'); }
+    card.classList.add('show');
+  };
+
+  for (const box of [photo, card]) box.querySelector('button').addEventListener('click', () => {
     if (!box.classList.contains('show')) return;
     box.classList.remove('show');
     player.locked = false;
     busy = false;
+    if (count() >= total && finale.state === 'off' && !opened.has('FINALE')) {
+      finale.state = 'on';
+      toast.textContent = ALL_DONE_HINT;
+      setTimeout(() => toast.classList.add('show'), 500);
+      setTimeout(() => toast.classList.remove('show'), 6500);
+    }
   });
 
-  const show = id => {
-    const t = texts[id] || { title: 'Überraschung!', text: '' };
-    title.textContent = t.title; text.textContent = t.text;
-    count.textContent = `Überraschung ${opened.size} / ${ids.length}`;
-    if (images[id]) { img.src = images[id]; img.hidden = false; } else img.hidden = true;
-    box.classList.add('show');
-  };
-
   return {
+    gifts,
     update(dt) {
       if (busy) {
-        if (pendingId && (timer -= dt) <= 0) { show(pendingId); pendingId = null; }
+        if (pendingId && (timer -= dt) <= 0) {
+          (pendingId[0] === 'u' ? showPhoto : showCard)(pendingId);
+          pendingId = null;
+        }
         return;
       }
       if (player.locked) return;
       for (const g of gifts) {
         if (g.state !== 'on') continue;
-        if (Math.hypot(g.x - player.pos.x, g.z - player.pos.z) > REACH) continue;
+        if (Math.hypot(g.x - player.pos.x, g.z - player.pos.z) > g.reach) continue;
         g.state = 'pop';
         opened.add(g.id);
         localStorage.setItem(SAVE_KEY, JSON.stringify([...opened]));
+        updateCounter();
         busy = true;
         player.locked = true;
         player.vel.set(0, 0, 0);
@@ -72,15 +103,15 @@ export function createSurprises(scene, player, password) {
   };
 }
 
-// Kleines Geschenk aus einfachen Formen: rote Schachtel, goldenes Band, Schleife, Glitzern
-function makeGift(scene, id, [x, z]) {
+// Kleines Geschenk aus einfachen Formen: bunte Schachtel, goldenes Band, Schleife, Glitzern
+function makeGift(scene, id, [x, z], look, size = 1, state = 'on') {
   const grp = new THREE.Group();
-  grp.position.set(x, 0, z);
-  const red = new THREE.MeshStandardMaterial({ color: 0xc8323c, roughness: 0.55, emissive: 0x3a0508 });
+  grp.position.set(x, 0, z); grp.scale.setScalar(size);
+  const box = new THREE.MeshStandardMaterial({ color: look, roughness: 0.55, emissive: new THREE.Color(look).multiplyScalar(0.18) });
   const gold = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.35, metalness: 0.3, emissive: 0x4a3000 });
   const inner = new THREE.Group();
   const S = 0.55;
-  inner.add(new THREE.Mesh(new THREE.BoxGeometry(S, S, S), red));
+  inner.add(new THREE.Mesh(new THREE.BoxGeometry(S, S, S), box));
   const band1 = new THREE.Mesh(new THREE.BoxGeometry(S + 0.02, S + 0.02, 0.1), gold);
   const band2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, S + 0.02, S + 0.02), gold);
   inner.add(band1, band2);
@@ -101,10 +132,11 @@ function makeGift(scene, id, [x, z]) {
   grp.add(glow);
   scene.add(grp);
 
-  const gift = { id, x, z, state: 'on', t: 0 };
+  const gift = { id, x, z, reach: 0.75 + 0.35 * size, state, t: 0 };
   const ph = x * 0.7 + z;
   animated.push({ update: (dt, t) => {
     if (gift.state === 'off') { grp.visible = false; return; }
+    grp.visible = true;
     if (gift.state === 'pop') {
       gift.t += dt;
       const k = Math.min(1, gift.t / 0.6);

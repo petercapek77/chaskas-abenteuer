@@ -86,9 +86,6 @@ export async function buildWorld(scene, loader, onProgress) {
   // Wald
   buildForest(scene, protos);
 
-  // Goldene Stellen
-  Object.entries(L.golden).forEach(([id, p]) => addGolden(scene, id, p));
-
   addSnowfall(scene);
 }
 
@@ -284,48 +281,6 @@ function addLanternGlow(scene, [x, z]) {
   animated.push({ update: (dt, t) => { const f = 0.92 + 0.08 * Math.sin(t * 7 + ph) * Math.sin(t * 3.1 + ph); s.material.opacity = 0.85 * f; g.material.opacity = 0.45 * f; } });
 }
 
-export const goldenSpots = [];
-export function addGolden(scene, id, [x, z], state = 'on') {
-  const grp = new THREE.Group(); grp.position.set(x, 0, z);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.4), new THREE.MeshBasicMaterial({ map: glowTexture(), color: 0xffc23d, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
-  ground.rotation.x = -Math.PI / 2; ground.position.y = 0.04; grp.add(ground);
-  const orb = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffd45e, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  orb.position.y = 0.9; orb.scale.set(1.1, 1.1, 1); grp.add(orb);
-  // aufsteigende Funken
-  const N = 14, pos = new Float32Array(N * 3), seeds = [];
-  for (let i = 0; i < N; i++) seeds.push([Math.random() * 6.28, 0.3 + Math.random() * 0.6, Math.random()]);
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  const sparks = new THREE.Points(geo, new THREE.PointsMaterial({ map: glowTexture(), color: 0xffe08a, size: 0.22, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-  grp.add(sparks);
-  scene.add(grp);
-  // state: 'on' (leuchtet), 'fading' (verglüht gerade), 'off' (unsichtbar)
-  const spot = { id, x, z, group: grp, state, fade: 0 };
-  goldenSpots.push(spot);
-  const ph = x + z;
-  animated.push({ update: (dt, t) => {
-    if (spot.state === 'off') { grp.visible = false; return; }
-    grp.visible = true;
-    let k = 1;
-    if (spot.state === 'fading') {
-      spot.fade = Math.min(1, spot.fade + dt / 1.4);
-      k = 1 - spot.fade;
-      grp.scale.setScalar(1 + spot.fade * 1.2);
-      if (spot.fade >= 1) { spot.state = 'off'; grp.scale.setScalar(1); return; }
-    }
-    const p = 0.5 + 0.5 * Math.sin(t * 2.2 + ph);
-    ground.material.opacity = (0.35 + 0.35 * p) * k;
-    orb.material.opacity = (0.55 + 0.45 * p) * k; orb.position.y = 0.85 + 0.12 * Math.sin(t * 1.6 + ph);
-    for (let i = 0; i < N; i++) {
-      const [a, r, o] = seeds[i]; const k = (t * 0.35 + o) % 1;
-      pos[i * 3] = Math.cos(a + t * 0.8) * r * (1 - k * 0.5);
-      pos[i * 3 + 1] = 0.1 + k * 1.9;
-      pos[i * 3 + 2] = Math.sin(a + t * 0.8) * r * (1 - k * 0.5);
-    }
-    geo.attributes.position.needsUpdate = true;
-    sparks.material.opacity = 0.9 * k;
-  } });
-  return spot;
-}
 
 function addSmoke(scene, obj, box, [fx, fz]) {
   const local = new THREE.Vector3(

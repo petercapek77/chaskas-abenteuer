@@ -140,10 +140,18 @@ export class Player {
   // Chaska dreht sich zu einem Punkt (wird in update weich ausgeführt)
   faceTo(x, z) { this.faceTarget = Math.atan2(x - this.pos.x, z - this.pos.z); }
 
+  // Chaska geht selbstständig zu einem Punkt (Zwischenszenen); spätestens nach 5 s geht es weiter
+  walkTo(x, z, onArrive) { this.auto = { x, z, left: 5, onArrive }; }
+
   spawn([x, z]) { this.pos.set(x, 0, z); this.root.position.copy(this.pos); this.root.rotation.y = this.heading; }
 
   update(dt, input) {
     if (this.locked) input = { x: 0, y: 0 };
+    if (this.auto) {
+      const a = this.auto, dx = a.x - this.pos.x, dz = a.z - this.pos.z, d = Math.hypot(dx, dz);
+      if (d < 0.12 || (a.left -= dt) <= 0) { this.auto = null; a.onArrive?.(); }
+      else { const v = Math.min(0.8, 0.35 + d); input = { x: dx / d * v, y: dz / d * v }; }
+    }
     const onIce = inIce(this.pos.x, this.pos.z);
     const want = new THREE.Vector3(input.x, 0, input.y).multiplyScalar(MAX_SPEED);
     const moving = want.lengthSq() > 0.01;
@@ -193,7 +201,9 @@ export class Player {
       }
     }
     this.onIce = onIce;
+    this.beforePose?.();
     this.mixer.update(dt);
+    this.afterPose?.(dt);   // z. B. Kaffeebecher halten
   }
 
   free(x, z) {

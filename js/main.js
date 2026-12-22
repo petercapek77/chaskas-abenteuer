@@ -8,6 +8,7 @@ import { createInteraction } from './interact.js';
 import { createSurprises } from './ueberraschung.js';
 import { checkPassword } from './geheim.js';
 import { createFootprints } from './footprints.js';
+import { createCoffee } from './kaffee.js';
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
 const canvas = document.getElementById('game');
@@ -56,16 +57,20 @@ function updateCamRig(dt) {
   const speed = Math.hypot(player.vel.x, player.vel.z) / 1.3;
   cam.move += (Math.min(1, speed) - cam.move) * (1 - Math.exp(-(speed > cam.move ? 1.2 : 0.8) * dt));
   const task = player.locked;
-  const goal = task ? CAM.task : {
+  const shot = player.shot;                // feste Einstellung einer Zwischenszene
+  const goal = shot || (task ? CAM.task : {
     dist: CAM.stand.dist + (CAM.walk.dist - CAM.stand.dist) * cam.move,
     deg: CAM.stand.deg, lookY: CAM.stand.lookY,
-  };
+  });
   // Hinein zur Aufgabe zügig, wieder hinaus gemächlich
   const k = 1 - Math.exp(-(task ? 2.2 : 1.1) * dt);
   cam.dist += (goal.dist - cam.dist) * k;
   cam.deg += (goal.deg - cam.deg) * k;
   cam.lookY += (goal.lookY - cam.lookY) * k;
-  if (moveDir.on && !task) {
+  if (shot) {
+    let d = shot.yaw - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    cam.yaw += d * (1 - Math.exp(-2.2 * dt));
+  } else if (moveDir.on && !task) {
     const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);           // Blickrichtung der Kamera
     const dot = fx * moveDir.x + fz * moveDir.z;                       // 1 = vorwärts, 0 = seitlich, -1 = zurück
     const w = THREE.MathUtils.clamp((dot - COS_NONE) / (COS_FULL - COS_NONE), 0, 1);
@@ -109,7 +114,7 @@ camera.position.copy(player.pos).add(CAM_OFFSET);
 // Passwort: einmal richtig eingegeben, merkt sich das Gerät es
 const password = await askPassword();
 document.getElementById('loading').classList.add('done');
-const interaction = createInteraction(scene, player);
+const interaction = createInteraction(player, createCoffee(scene, camera, player));
 const surprises = createSurprises(scene, player, password);
 const footprints = createFootprints(scene, player);
 player.loadExtra(loader); // Aufheben, Hüpfen, Tanzen im Hintergrund nachladen
@@ -126,7 +131,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
   player.update(dt, toWorld(joy.read()));
-  interaction.update(dt);
+  interaction.update(dt, t);
   surprises.update(dt);
   footprints.update(dt);
 
