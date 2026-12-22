@@ -3,10 +3,12 @@ import { animated } from './world.js';
 import { L } from './layout.js';
 import { CONTENT, ALL_DONE_HINT } from './content.js';
 import { loadText, loadImage } from './geheim.js';
+import { createRiddle, createGoldHeart } from './raetsel.js';
 
 // Alle versteckten Geschenke. Läuft Chaska hinein, hüpft sie, das Geschenk springt auf und
 //   u… → ein Foto (Polaroid, verschlüsselt)   ·   FILMS → ein Kurzfilm (verschlüsselt)   ·   G… → eine Erinnerungskarte
-// Sind alle gefunden, liegt unter dem großen Weihnachtsbaum das Finale-Geschenk.
+// Jedes Geschenk schenkt außerdem einen Buchstaben (raetsel.js).
+// Sind alle gefunden, liegt unter dem großen Weihnachtsbaum das Finale-Geschenk mit dem Rätsel.
 const SAVE_KEY = 'chaska-geschenke';
 const FINALE_POS = [L.bigTree[0], L.bigTree[1] + 5];
 const FILMS = { G1: 'film1' };   // Geschenk → assets/geheim/<name>a.bin + <name>b.bin (MP4 in zwei Hälften) und <name>p.bin (Vorschaubild)
@@ -19,10 +21,12 @@ export function createSurprises(scene, player, password) {
   try { opened = new Set(JSON.parse(localStorage.getItem(SAVE_KEY) || '[]').filter(id => ids.includes(id) || id === 'FINALE')); } catch {}
   const count = () => ids.filter(id => opened.has(id)).length;
 
+  const riddle = createRiddle(), heart = createGoldHeart(scene);
+
   // Inhalte im Hintergrund entschlüsseln
   let texts = {};
   const images = {};
-  loadText('texte.bin', password).then(t => { texts = t; }).catch(e => console.warn(e));
+  loadText('texte.bin', password).then(t => { texts = t; if (t.raetsel) riddle.init(t.raetsel, count(), opened.has('FINALE')); }).catch(e => console.warn(e));
   for (const id of ids.filter(i => i[0] === 'u')) loadImage(id + '.bin', password).then(u => { images[id] = u; }).catch(e => console.warn(e));
 
   const posters = {}, films = {};
@@ -105,13 +109,33 @@ export function createSurprises(scene, player, password) {
     if (box === film) { filmId = null; video.pause(); }
     player.locked = false;
     busy = false;
+    riddle.award(count());
     if (count() >= total && finale.state === 'off' && !opened.has('FINALE')) {
       finale.state = 'on';
       toast.textContent = ALL_DONE_HINT;
-      setTimeout(() => toast.classList.add('show'), 500);
-      setTimeout(() => toast.classList.remove('show'), 6500);
+      setTimeout(() => toast.classList.add('show'), 1900);
+      setTimeout(() => toast.classList.remove('show'), 8000);
     }
   });
+
+  // Finale: Freudentanz, goldenes Herz, letzter Buchstabe, dann das Rätsel.
+  // Gespeichert wird erst, wenn es gelöst ist – lädt sie vorher neu, liegt das Geschenk wieder da.
+  const playFinale = async () => {
+    player.shot = { yaw: 0, dist: 4.8, deg: 14, lookY: 1.35 };
+    player.faceTo(player.pos.x, player.pos.z + 5);
+    heart.show(player.pos);
+    player.playOnce('dance');
+    await new Promise(r => setTimeout(r, 2600));
+    await riddle.award(total + 1);
+    await new Promise(r => setTimeout(r, 1500));
+    await riddle.play(() => {
+      opened.add('FINALE');
+      localStorage.setItem(SAVE_KEY, JSON.stringify([...opened]));
+    });
+    player.shot = null;
+    player.locked = false;
+    busy = false;
+  };
 
   return {
     gifts,
@@ -119,7 +143,8 @@ export function createSurprises(scene, player, password) {
     update(dt) {
       if (busy) {
         if (pendingId && (timer -= dt) <= 0) {
-          (FILMS[pendingId] ? showFilm : pendingId[0] === 'u' ? showPhoto : showCard)(pendingId);
+          if (pendingId === 'FINALE' && texts.raetsel) playFinale();
+          else (FILMS[pendingId] ? showFilm : pendingId[0] === 'u' ? showPhoto : showCard)(pendingId);
           pendingId = null;
         }
         return;
@@ -129,8 +154,10 @@ export function createSurprises(scene, player, password) {
         if (g.state !== 'on') continue;
         if (Math.hypot(g.x - player.pos.x, g.z - player.pos.z) > g.reach) continue;
         g.state = 'pop';
-        opened.add(g.id);
-        localStorage.setItem(SAVE_KEY, JSON.stringify([...opened]));
+        if (g.id !== 'FINALE') {
+          opened.add(g.id);
+          localStorage.setItem(SAVE_KEY, JSON.stringify([...opened]));
+        }
         updateCounter();
         busy = true;
         player.locked = true;
