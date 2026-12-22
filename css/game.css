@@ -75,7 +75,7 @@ html, body {
 
 /* ---------- Hinweis ---------- */
 #toast {
-  position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top)); width: min(84vw, 340px);
+  position: fixed; left: 50%; top: calc(100px + env(safe-area-inset-top)); width: min(84vw, 340px);
   transform: translate(-50%, -10px); opacity: 0; transition: .4s; z-index: 7; pointer-events: none;
   padding: 12px 16px; border-radius: 14px; text-align: center; white-space: pre-line;
   background: rgba(255, 246, 225, .94); color: #5a3a08; font-size: 15px; line-height: 1.4;
@@ -186,3 +186,71 @@ body.scene #joystick { opacity: 0; pointer-events: none; }
   box-shadow: 0 3px 10px rgba(0,0,0,.25); opacity: .55; transition: opacity .3s;
 }
 #film[data-state="ended"] button, #film[data-state="fail"] button { opacity: 1; }
+
+/* ---------- Gesammelte Buchstaben ---------- */
+#letters {
+  position: fixed; top: calc(52px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 6;
+  display: flex; gap: 4px; opacity: 0; transition: opacity .6s; pointer-events: none;
+}
+#letters.show { opacity: 1; }
+#letters span {
+  width: 24px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  font: 700 17px Georgia, 'Times New Roman', serif; color: #5a3a08;
+  background: rgba(40, 34, 70, .35); border: 1px dashed rgba(255, 220, 150, .5);
+}
+#letters span.on { background: radial-gradient(circle at 35% 25%, #fff8e0, #f6d27a 60%, #e0a63e); border: 1px solid #ffe9b5; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+#letters span.wait { background: rgba(40, 34, 70, .35); color: transparent; box-shadow: none; }
+#letters span.pop { animation: letterpop .5s cubic-bezier(.3,1.6,.5,1); }
+#letters.solved span { box-shadow: 0 0 12px rgba(255, 215, 130, .9); }
+@keyframes letterpop { 0% { transform: scale(1.8); } 100% { transform: none; } }
+.flyletter {
+  position: fixed; left: 50%; top: 42%; z-index: 9; width: 120px; height: 140px; border-radius: 26px; pointer-events: none;
+  display: flex; align-items: center; justify-content: center; font: 700 88px Georgia, 'Times New Roman', serif; color: #5a3a08;
+  background: radial-gradient(circle at 35% 25%, #fffbea, #f6d27a 60%, #e0a63e); border: 3px solid #fff0c4; box-sizing: border-box;
+  box-shadow: 0 10px 34px rgba(0,0,0,.35), 0 0 50px rgba(255, 215, 130, .9);
+}
+
+/* ---------- Rätsel im Finale ---------- */
+#raetsel {
+  position: fixed; inset: 0; z-index: 11; display: flex; align-items: center; justify-content: center; overflow-y: auto;
+  background: rgba(24, 18, 48, .8); opacity: 0; pointer-events: none; transition: opacity .8s; text-align: center; color: #fff3d6;
+  padding: calc(16px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+#raetsel.show { opacity: 1; pointer-events: auto; }
+#raetsel .inner { width: min(100%, 400px); }
+#raetsel .poem p { margin: 0 0 7px; font: italic 19px/1.4 Georgia, 'Times New Roman', serif; opacity: 0; transform: translateY(8px); transition: 1s; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+#raetsel .poem p.in { opacity: 1; transform: none; }
+#raetsel .poem p:nth-child(2n) { margin-bottom: 16px; }
+#raetsel .task { margin: 14px 0 12px; font-size: 14px; color: #ffe2a8; }
+#raetsel .task, #raetsel .slots, #raetsel .pool { opacity: 0; transition: opacity .8s; pointer-events: none; }
+#raetsel.sort .task, #raetsel.sort .slots, #raetsel.sort .pool { opacity: 1; pointer-events: auto; }
+#raetsel button { -webkit-tap-highlight-color: transparent; touch-action: manipulation; padding: 0; box-sizing: border-box; }
+#raetsel .slots { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-bottom: 22px; }
+#raetsel .slot {
+  height: 44px; border-radius: 8px; border: 1.5px dashed rgba(255, 220, 150, .6); background: rgba(255,255,255,.06);
+  font: 700 23px Georgia, 'Times New Roman', serif; color: #5a3a08;
+}
+#raetsel .slot.full { border: 1.5px solid #ffe9b5; background: linear-gradient(#fffaf0, #f3e0b8); }
+#raetsel .slot.fixed { background: radial-gradient(circle at 35% 25%, #fff8e0, #f6d27a 60%, #e0a63e); }
+#raetsel .slots.shake { animation: shake .5s; }
+#raetsel .pool { display: grid; grid-template-columns: repeat(5, 54px); gap: 10px; justify-content: center; }
+#raetsel .tile {
+  height: 54px; border-radius: 12px; border: 2px solid #fff0c4; font: 700 28px Georgia, 'Times New Roman', serif; color: #5a3a08;
+  background: radial-gradient(circle at 35% 25%, #fff8e0, #f6d27a 60%, #e0a63e); box-shadow: 0 4px 12px rgba(0,0,0,.35); transition: transform .2s, opacity .2s;
+}
+#raetsel .tile:active { transform: scale(.92); }
+#raetsel .tile.used { opacity: .12; transform: scale(.85); }
+#raetsel .end { height: 0; opacity: 0; transition: opacity 1.2s; pointer-events: none; }
+#raetsel .final { font: italic 700 27px/1.3 Georgia, 'Times New Roman', serif; color: #ffe2a0; text-shadow: 0 0 18px rgba(255, 205, 110, .7); }
+#raetsel .go {
+  margin-top: 18px; padding: 11px 28px; border: 0; border-radius: 24px; font: 700 17px -apple-system, system-ui, sans-serif; color: #5a3a08;
+  background: radial-gradient(circle at 35% 30%, #fff8e0, #f6d27a 55%, #e0a63e); box-shadow: 0 3px 12px rgba(0,0,0,.35);
+}
+#raetsel.solved .slot {
+  background: radial-gradient(circle at 35% 25%, #fffbea, #f6d27a 60%, #e0a63e); border: 1.5px solid #fff0c4;
+  animation: solvedwave .7s cubic-bezier(.3,1.6,.5,1) both; box-shadow: 0 0 20px rgba(255, 215, 130, .95);
+}
+#raetsel.solved .pool, #raetsel.solved .task { opacity: 0; pointer-events: none; }
+#raetsel.ended .pool { display: none; }
+#raetsel.ended .end { height: auto; opacity: 1; pointer-events: auto; }
+@keyframes solvedwave { 0% { transform: none; } 45% { transform: translateY(-16px) scale(1.15); } 100% { transform: none; } }
