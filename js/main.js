@@ -7,6 +7,7 @@ import { L } from './layout.js';
 import { createInteraction } from './interact.js';
 import { createSurprises } from './ueberraschung.js';
 import { checkPassword } from './geheim.js';
+import { createFootprints } from './footprints.js';
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
 const canvas = document.getElementById('game');
@@ -110,10 +111,11 @@ const password = await askPassword();
 document.getElementById('loading').classList.add('done');
 const interaction = createInteraction(scene, player);
 const surprises = createSurprises(scene, player, password);
+const footprints = createFootprints(scene, player);
 player.loadExtra(loader); // Aufheben, Hüpfen, Tanzen im Hintergrund nachladen
 
 // Zum Testen von außen
-window.game = { scene, camera, player, renderer, joy, interaction, surprises, cam };
+window.game = { scene, camera, player, renderer, joy, interaction, surprises, cam, footprints };
 
 const clock = new THREE.Clock();
 const camTarget = new THREE.Vector3();
@@ -126,6 +128,7 @@ renderer.setAnimationLoop(() => {
   player.update(dt, toWorld(joy.read()));
   interaction.update(dt);
   surprises.update(dt);
+  footprints.update(dt);
 
   updateCamRig(dt);
   camTarget.copy(player.pos).add(LOOK_OFFSET);
