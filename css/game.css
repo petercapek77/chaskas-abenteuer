@@ -132,3 +132,17 @@ html, body {
 }
 
 #debug { position: fixed; top: env(safe-area-inset-top); left: 6px; color: #fff; font: 11px monospace; z-index: 9; text-shadow: 0 1px 2px #000; pointer-events: none; }
+
+/* ---------- Sprechblase ---------- */
+#bubble {
+  position: fixed; z-index: 6; pointer-events: none; opacity: 0; white-space: nowrap;
+  transform: translate(-50%, -90%) scale(.6); transform-origin: 50% 100%;
+  transition: transform .3s cubic-bezier(.3,1.6,.5,1), opacity .2s;
+  padding: 10px 16px; border-radius: 18px; background: #fffaf0; color: #5a3a08;
+  font: 18px 'Marker Felt', 'Chalkboard SE', 'Comic Sans MS', cursive; box-shadow: 0 5px 16px rgba(0,0,0,.28);
+}
+#bubble::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: #fffaf0; }
+#bubble.show { opacity: 1; transform: translate(-50%, -110%) scale(1); }
+/* Zwischenszene: Steuerung ausblenden */
+#joystick { transition: opacity .4s; }
+body.scene #joystick { opacity: 0; pointer-events: none; }
