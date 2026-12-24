@@ -181,7 +181,10 @@ renderer.setAnimationLoop(() => {
 });
 
 async function askPassword() {
-  const KEY = 'chaska-passwort';
+  const KEY = 'chaska-passwort-2';
+  localStorage.removeItem('chaska-passwort');    // aus der Testzeit: Passwort muss neu eingegeben werden
+  // Link mit ?reset: vergisst Passwort und Spielstand sofort, schon vor der Passwortfrage
+  if (new URLSearchParams(location.search).has('reset')) { localStorage.removeItem(KEY); localStorage.removeItem('chaska-geschenke-2'); }
   const saved = localStorage.getItem(KEY);
   const box = document.getElementById('loading'), form = document.getElementById('pwform');
   if (saved && await checkPassword(saved)) {

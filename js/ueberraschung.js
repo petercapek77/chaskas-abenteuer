@@ -16,7 +16,8 @@ import { createStory } from './geschichte.js';
 // Geöffnete Geschenke bleiben offen liegen und lassen sich mit einem Knopf nochmal ansehen (near/replay, interact.js).
 // Jedes Geschenk schenkt außerdem einen Buchstaben (raetsel.js).
 // Sind alle gefunden, liegt unter dem großen Weihnachtsbaum das Finale-Geschenk mit dem Rätsel.
-const SAVE_KEY = 'chaska-geschenke';
+const SAVE_KEY = 'chaska-geschenke-2';
+localStorage.removeItem('chaska-geschenke');     // Spielstände aus der Testzeit zählen nicht mehr
 const FINALE_POS = [L.bigTree[0], L.bigTree[1] + 5];
 const FILMS = { G1: 'film1', G3: 'film2' };   // Geschenk → assets/geheim/<name>a.bin + <name>b.bin (MP4 in zwei Hälften) und <name>p.bin (Vorschaubild)
 const COLORS = [0xc8323c, 0x2f8f5b, 0x3f6fc4, 0xd9587f, 0x7d53b5, 0xd8792f];
