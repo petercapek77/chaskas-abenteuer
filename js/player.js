@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { colliders, walkables } from './world.js';
-import { MAP, creekZ, inIce } from './layout.js';
+import { colliders } from './world.js';
+import { L, MAP, creekZ, inIce, bridgeHeight } from './layout.js';
 
 const DIR = 'assets/3d/';
 // Clips, die beim Start geladen werden (Name im Spiel → Datei)
@@ -87,7 +87,7 @@ export class Player {
     const g2 = c.getContext('2d'); const grd = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
     grd.addColorStop(0, 'rgba(30,30,60,.45)'); grd.addColorStop(1, 'rgba(30,30,60,0)');
     g2.fillStyle = grd; g2.fillRect(0, 0, 64, 64);
-    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4, 1, 10), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
     this.shadow.rotation.x = -Math.PI / 2;
     skipBody(this.shadow.material);
     scene.add(this.shadow);
@@ -98,7 +98,7 @@ export class Player {
     rgr.addColorStop(0, 'rgba(255,240,200,.55)'); rgr.addColorStop(0.55, 'rgba(255,225,160,.35)');
     rgr.addColorStop(0.72, 'rgba(255,235,190,.6)'); rgr.addColorStop(0.8, 'rgba(255,220,150,.2)'); rgr.addColorStop(1, 'rgba(255,220,150,0)');
     rg.fillStyle = rgr; rg.fillRect(0, 0, 128, 128);
-    this.ring = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(rc), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.ring = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.3, 1, 16), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(rc), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.ring.rotation.x = -Math.PI / 2;
     skipBody(this.ring.material);
     scene.add(this.ring);
@@ -156,7 +156,7 @@ export class Player {
   // Chaska geht selbstständig zu einem Punkt (Zwischenszenen); spätestens nach 5 s geht es weiter
   walkTo(x, z, onArrive) { this.auto = { x, z, left: 5, onArrive }; }
 
-  spawn([x, z]) { this.pos.set(x, 0, z); this.root.position.copy(this.pos); this.root.rotation.y = this.heading; }
+  spawn([x, z]) { this.pos.set(x, bridgeHeight(x, z), z); this.root.position.copy(this.pos); this.root.rotation.y = this.heading; }
 
   update(dt, input) {
     if (this.locked) input = { x: 0, y: 0 };
@@ -177,9 +177,10 @@ export class Player {
     if (this.free(nx, this.pos.z)) this.pos.x = nx; else this.vel.x *= onIce ? -0.4 : 0;
     if (this.free(this.pos.x, nz)) this.pos.z = nz; else this.vel.z *= onIce ? -0.4 : 0;
     this.pushOut();
+    this.railing();
 
     // Höhe (Brücke)
-    this.pos.y = this.groundHeight(this.pos.x, this.pos.z);
+    this.pos.y = bridgeHeight(this.pos.x, this.pos.z);
 
     const speed = Math.hypot(this.vel.x, this.vel.z);
     if (moving) {
@@ -194,9 +195,9 @@ export class Player {
     }
     this.root.position.copy(this.pos);
     this.root.rotation.y = this.heading;
-    this.shadow.position.set(this.pos.x, this.pos.y + 0.03, this.pos.z);
+    this.drape(this.shadow, 0.03);
     this._t = (this._t || 0) + dt;
-    this.ring.position.set(this.pos.x, this.pos.y + 0.035, this.pos.z);
+    this.drape(this.ring, 0.035);
     this.ring.material.opacity = 0.7 + 0.12 * Math.sin(this._t * 2.4);
     this.light.position.set(this.pos.x, this.pos.y + 2.4, this.pos.z + 1.6);
 
@@ -242,14 +243,25 @@ export class Player {
     }
   }
 
-  groundHeight(x, z) {
-    if (Math.abs(x - 24) > 2 || Math.abs(z - 116) > 3.5 || !walkables.length) return 0;
-    this._ray ??= new THREE.Raycaster();
-    this._ray.set(new THREE.Vector3(x, 5, z), new THREE.Vector3(0, -1, 0));
-    const hit = this._ray.intersectObjects(walkables, false)[0];
-    if (!hit) return 0;
-    // Geländer ignorieren: nur Treffer unterhalb von 1.6 m
-    return hit.point.y < 1.6 ? hit.point.y : this.pos.y;
+  // Geländer der Brücke: innen bleibt sie auf den Planken, außen läuft sie daran vorbei. An den Enden trichterförmig,
+  // damit sie auch schräg angelaufen sanft hineingleitet.
+  railing() {
+    const dx = this.pos.x - L.bridge[0], dz = Math.abs(this.pos.z - L.bridge[1]), side = Math.sign(dx) || 1, w = Math.abs(dx);
+    if (dz > 3.3 || w > 1.8) return;
+    const k = Math.min(1, (3.3 - dz) / 0.7), inner = 1.3 - 0.55 * k, outer = 1.3 + 0.45 * k;
+    if (w <= 1.3) { if (w > inner) this.pos.x = L.bridge[0] + side * inner; }
+    else if (w < outer) this.pos.x = L.bridge[0] + side * outer;
+  }
+
+  // Schatten und Lichtkreis schmiegen sich an die gewölbte Brücke, sonst schneiden die Planken sie ab
+  drape(mesh, lift) {
+    const p = mesh.geometry.attributes.position, near = Math.abs(this.pos.x - L.bridge[0]) < 3 && Math.abs(this.pos.z - L.bridge[1]) < 5;
+    mesh.position.set(this.pos.x, this.pos.y + lift, this.pos.z);
+    if (!near && !mesh.userData.bent) return;
+    mesh.userData.bent = near;
+    mesh.material.polygonOffset = near; mesh.material.polygonOffsetFactor = 0; mesh.material.polygonOffsetUnits = -12000;   // liegt auch über den Schneerändern
+    for (let i = 0; i < p.count; i++) p.setZ(i, near ? bridgeHeight(this.pos.x, this.pos.z - p.getY(i)) - this.pos.y : 0);
+    p.needsUpdate = true;
   }
 }
 

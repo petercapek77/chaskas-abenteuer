@@ -65,6 +65,26 @@ export function makeTrees() {
   return { forest, border: border.concat(extra) };
 }
 
+// Brücke: Lauffläche als glatte Kurve (Abstand von der Mitte in Metern → Höhe), an den Planken des Modells gemessen.
+// Das Modell steckt BRIDGE_SINK tief im Schnee, damit vor der ersten Planke keine hohe Stufe ist.
+export const BRIDGE_SINK = 0.22;
+const DECK = [[0, 0.8], [0.8, 0.77], [1.4, 0.7], [2, 0.54], [2.4, 0.44], [2.8, 0.37]];
+const DECK_END = 2.75, RAMP = 0.45;             // danach läuft die Höhe sanft auf den Boden aus
+const deck = d => {
+  let i = 0; while (i < DECK.length - 2 && d > DECK[i + 1][0]) i++;
+  const [a, b] = [DECK[i], DECK[i + 1]], t = (d - a[0]) / (b[0] - a[0]);
+  return a[1] + (b[1] - a[1]) * t - BRIDGE_SINK;
+};
+// Über 0,3 m gemittelt, damit die Kurve keine Knicke hat
+const smoothDeck = d => (deck(Math.abs(d - 0.15)) + deck(Math.min(2.8, d)) * 2 + deck(Math.min(2.8, d + 0.15))) / 4;
+export function bridgeHeight(x, z) {
+  const d = Math.abs(z - L.bridge[1]);
+  if (Math.abs(x - L.bridge[0]) > 1.45 || d >= DECK_END + RAMP) return 0;
+  if (d <= DECK_END) return smoothDeck(d);
+  const k = 1 - (d - DECK_END) / RAMP;
+  return smoothDeck(DECK_END) * k * k * (3 - 2 * k);
+}
+
 // z-Lage des Bachs an Position x (lineare Interpolation)
 export function creekZ(x) {
   const c = L.creek;

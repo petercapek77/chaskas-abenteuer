@@ -130,7 +130,7 @@ export function createFootprints(scene, player) {
         readSole(f);
         const speed = Math.hypot(f.center.x - f.last.x, f.center.z - f.last.z) / dt;
         f.last.copy(f.center);
-        const snow = player.pos.y <= 0.15 && !inIce(f.center.x, f.center.z);
+        const snow = player.pos.y < 0.01 && !inIce(f.center.x, f.center.z);
         if (f.planted && (f.height > UP || !snow)) f.planted = false;   // abgehoben: Abdruck bleibt liegen
         if (!f.planted && snow && f.height < DOWN && speed < STILL) {
           f.planted = true;

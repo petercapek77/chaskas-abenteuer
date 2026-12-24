@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { L, MAP, makeTrees, creekZ } from './layout.js';
+import { L, MAP, makeTrees, creekZ, BRIDGE_SINK } from './layout.js';
 
 const PROP_DIR = 'assets/3d/props/';
 
@@ -16,7 +16,6 @@ const CHIMNEY = { huette: [0.36, 0.42], cafe_tatti: [0.62, 0.35], haus_b: [0.46,
 
 // Kollisionskreise [x, z, r] – werden beim Platzieren gefüllt
 export const colliders = [];
-export const walkables = []; // Meshes, auf denen man steht (Brücke)
 export const props = {};      // einzelne Objekte, die später mitspielen (Schneemann)
 export const animated = [];   // Objekte mit update(dt, t)
 
@@ -52,7 +51,7 @@ export async function buildWorld(scene, loader, onProgress) {
   props.snowman = place('schneemann', L.snowman, -30, 0.6);
   place('zaun', [13.5, 148.2], 0, 0);
   const bridge = place('bruecke', L.bridge, 90, 0);
-  bridge.traverse(m => { if (m.isMesh) walkables.push(m); });
+  bridge.position.y = -BRIDGE_SINK;
 
   // 2 · Winterwald
   L.lanterns.forEach(p => { place('laterne', p, 0, 0.25); addLanternGlow(scene, p); });
