@@ -91,7 +91,7 @@ html.app #game { height: var(--app-h); }
 #action {
   position: fixed; left: 50%; bottom: calc(184px + env(safe-area-inset-bottom));
   transform: translateX(-50%) scale(.6); opacity: 0; pointer-events: none;
-  padding: 12px 26px; border: 0; border-radius: 28px; z-index: 6;
+  padding: 12px 26px; border: 0; border-radius: 28px; z-index: 6; white-space: nowrap;
   font: 700 18px -apple-system, system-ui, sans-serif; color: #5a3a08;
   background: radial-gradient(circle at 35% 30%, #fff8e0, #f6d27a 55%, #e0a63e);
   box-shadow: 0 4px 14px rgba(0,0,0,.3), 0 0 22px rgba(255, 205, 110, .8);
@@ -462,3 +462,12 @@ body.scene #joystick { opacity: 0; pointer-events: none; }
 /* Geschlossene Geschenke dürfen keine Berührung mehr abfangen (ihr unsichtbarer Schlussknopf lag sonst über dem Joystick) */
 :is(#raetsel, #sternbild, #geschichte, #schneemann, #baum, #markt, #film, #card, #surprise):not(.show),
 :is(#raetsel, #sternbild, #geschichte, #schneemann, #baum, #markt, #film, #card, #surprise):not(.show) * { pointer-events: none !important; }
+
+/* ---------- Kameraflug am Anfang ---------- */
+#counter { transition: opacity .8s; }
+body.intro :is(#joystick, #counter) { opacity: 0; pointer-events: none; }
+#introhint {
+  position: fixed; left: 0; right: 0; bottom: calc(26px + env(safe-area-inset-bottom)); z-index: 6; text-align: center; pointer-events: none;
+  font-size: 13px; color: #fff3d6; text-shadow: 0 1px 4px rgba(0,0,0,.6); opacity: 0; transition: opacity .6s;
+}
+#introhint.show { opacity: .6; }
