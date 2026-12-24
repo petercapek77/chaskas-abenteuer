@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { animated } from './world.js';
+import { animated, colliders } from './world.js';
 import { L } from './layout.js';
 import { CONTENT, ALL_DONE_HINT } from './content.js';
 import { loadText, loadImage } from './geheim.js';
@@ -12,6 +12,7 @@ import { createStory } from './geschichte.js';
 
 // Alle versteckten Geschenke. Läuft Chaska hinein, hüpft sie, das Geschenk springt auf und
 //   G2 → der Schneemann stellt Fragen (schneemann.js)   ·   G4 → Bildergeschichte (geschichte.js), dann Sternbild zum Zeichnen (sternbild.js)   ·   G5 → Rätsel im dunklen Baum (baum.js)   ·   G6 → Rubbellose am Markt (markt.js)   ·   u… → ein Foto (Polaroid, verschlüsselt)   ·   FILMS → ein Kurzfilm (verschlüsselt)   ·   G… → eine Erinnerungskarte
+// Geöffnete Geschenke bleiben offen liegen und lassen sich mit einem Knopf nochmal ansehen (near/replay, interact.js).
 // Jedes Geschenk schenkt außerdem einen Buchstaben (raetsel.js).
 // Sind alle gefunden, liegt unter dem großen Weihnachtsbaum das Finale-Geschenk mit dem Rätsel.
 const SAVE_KEY = 'chaska-geschenke';
@@ -43,8 +44,8 @@ export function createSurprises(scene, player, password, camera) {
     for (const id in FILMS) if (!opened.has(id)) await (films[id] || fetchFilm(id)).catch(e => { console.warn(e); films[id] = null; });
   })();
 
-  const gifts = ids.map((id, i) => makeGift(scene, id, L.gifts[id], COLORS[i % COLORS.length], 1, opened.has(id) ? 'off' : 'on'));
-  const finale = makeGift(scene, 'FINALE', FINALE_POS, COLORS[0], 2, count() >= total && !opened.has('FINALE') ? 'on' : 'off');
+  const gifts = ids.map((id, i) => makeGift(scene, id, L.gifts[id], COLORS[i % COLORS.length], 1, opened.has(id) ? 'open' : 'on'));
+  const finale = makeGift(scene, 'FINALE', FINALE_POS, COLORS[0], 2, opened.has('FINALE') ? 'open' : count() >= total ? 'on' : 'off');
   gifts.push(finale);
 
   const $ = id => document.getElementById(id);
@@ -161,8 +162,31 @@ export function createSurprises(scene, player, password, camera) {
     busy = false;
   };
 
+  // Chaska hüpft, danach geht der Inhalt auf (beim ersten Mal und beim Nochmal-Ansehen)
+  const begin = g => {
+    busy = true;
+    player.locked = true;
+    player.vel.set(0, 0, 0);
+    player.faceTo(g.x, g.z);
+    timer = player.playOnce('hop') ? 1.1 : 0.4;
+    pendingId = g.id;
+  };
+
   return {
     gifts,
+    // Offenes Geschenk in Reichweite; direkt nach dem Öffnen erst, wenn Chaska einmal weggegangen ist
+    near() {
+      if (busy || player.locked) return null;
+      let best = null, min = 1.7;
+      for (const g of gifts) {
+        const d = Math.hypot(g.x - player.pos.x, g.z - player.pos.z) - (g.id === 'FINALE' ? 0.4 : 0);
+        if (d > 2.2) g.fresh = false;
+        if (g.state === 'open' && !g.fresh && d < min) { min = d; best = g; }
+      }
+      return best && { gift: best, dist: min };
+    },
+    replay(g) { if (!busy && !player.locked && g.state === 'open') { g.fresh = true; g.again?.(); begin(g); } },
+    fresh: opened.size === 0,   // noch nichts gefunden: Spiel beginnt gerade erst
     get filmOpen() { return filmId !== null || sky.open || story.open || tree.open || market.open; },
     update(dt) {
       if (busy) {
@@ -177,18 +201,13 @@ export function createSurprises(scene, player, password, camera) {
       for (const g of gifts) {
         if (g.state !== 'on') continue;
         if (Math.hypot(g.x - player.pos.x, g.z - player.pos.z) > g.reach) continue;
-        g.state = 'pop';
+        g.state = 'pop'; g.fresh = true;
         if (g.id !== 'FINALE') {
           opened.add(g.id);
           localStorage.setItem(SAVE_KEY, JSON.stringify([...opened]));
         }
         updateCounter();
-        busy = true;
-        player.locked = true;
-        player.vel.set(0, 0, 0);
-        player.faceTo(g.x, g.z);
-        timer = player.playOnce('hop') ? 1.1 : 0.4;
-        pendingId = g.id;
+        begin(g);
         break;
       }
     },
@@ -201,17 +220,36 @@ function makeGift(scene, id, [x, z], look, size = 1, state = 'on') {
   grp.position.set(x, 0, z); grp.scale.setScalar(size);
   const box = new THREE.MeshStandardMaterial({ color: look, roughness: 0.55, emissive: new THREE.Color(look).multiplyScalar(0.18) });
   const gold = new THREE.MeshStandardMaterial({ color: 0xf2c14e, roughness: 0.35, metalness: 0.3, emissive: 0x4a3000 });
-  const inner = new THREE.Group();
-  const S = 0.55;
-  inner.add(new THREE.Mesh(new THREE.BoxGeometry(S, S, S), box));
-  const band1 = new THREE.Mesh(new THREE.BoxGeometry(S + 0.02, S + 0.02, 0.1), gold);
-  const band2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, S + 0.02, S + 0.02), gold);
-  inner.add(band1, band2);
+  // Hohle Schachtel mit Deckel: geschlossen sieht man einen Würfel, geöffnet liegt der Deckel daneben
+  const inner = new THREE.Group(), lid = new THREE.Group();
+  const S = 0.55, D = 0.15, H = S - D, W = 0.035;   // Kante, Deckelhöhe, Schachtelhöhe, Wandstärke
+  const add = (to, w, h, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); to.add(m); return m; };
+  const yB = -S / 2 + H / 2;
+  for (const k of [-1, 1]) {
+    add(inner, S, H, W, box, 0, yB, k * (S - W) / 2);
+    add(inner, W, H, S - 2 * W, box, k * (S - W) / 2, yB, 0);
+    add(inner, 0.1, H, 0.012, gold, 0, yB, k * (S / 2 + 0.004));
+    add(inner, 0.012, H, 0.1, gold, k * (S / 2 + 0.004), yB, 0);
+  }
+  const lining = new THREE.MeshBasicMaterial({ color: 0xffd98a });       // warmes Leuchten im offenen Karton
+  add(inner, S - 2 * W, 0.02, S - 2 * W, lining, 0, -S / 2 + 0.06, 0);
+  add(lid, S, D, S, box, 0, 0, 0);
+  add(lid, S + 0.02, D + 0.02, 0.1, gold, 0, 0, 0);
+  add(lid, 0.1, D + 0.02, S + 0.02, gold, 0, 0, 0);
   for (const r of [0.6, -0.6]) {
     const loop = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.035, 8, 16), gold);
-    loop.position.set(r * 0.16, S / 2 + 0.08, 0); loop.rotation.set(0, Math.PI / 2, r * 0.6);
-    inner.add(loop);
+    loop.position.set(r * 0.16, D / 2 + 0.08, 0); loop.rotation.set(0, Math.PI / 2, r * 0.6);
+    lid.add(loop);
   }
+  inner.add(lid);
+  const LID0 = new THREE.Vector3(0, S / 2 - D / 2, 0), LID1 = new THREE.Vector3(S * 0.86, -S / 2 + 0.23, 0.1);
+  const TILT = -1.12;                                                    // Deckel lehnt schräg an der Schachtel
+  // k: 0 = zu, 1 = offen
+  const setLid = k => {
+    lid.position.lerpVectors(LID0, LID1, k); lid.position.y += Math.sin(Math.PI * k) * 0.9;
+    lid.rotation.z = TILT * k - Math.sin(Math.PI * k) * 1.2;
+  };
+  setLid(0);
   inner.position.y = S / 2 + 0.05;
   grp.add(inner);
 
@@ -225,21 +263,27 @@ function makeGift(scene, id, [x, z], look, size = 1, state = 'on') {
   scene.add(grp);
 
   const gift = { id, x, z, reach: 0.75 + 0.35 * size, state, t: 0 };
-  const ph = x * 0.7 + z;
+  const ph = x * 0.7 + z, ROT = 0.35;     // offen: Deckel lehnt rechts vorn, vom Spieler aus gut zu sehen
+  let y0 = null, r0 = null, solid = false;
+  gift.again = () => { gift.t = 1; };     // beim Nochmal-Ansehen leuchtet es kurz auf
   animated.push({ update: (dt, t) => {
-    if (gift.state === 'off') { grp.visible = false; return; }
+    if (gift.state === 'off' || gift.hide) { grp.visible = false; return; }
     grp.visible = true;
-    if (gift.state === 'pop') {
+    if (gift.state === 'open' && !solid) { solid = true; colliders.push([x, z, 0.3 * size]); }
+    if (gift.state === 'pop' || gift.state === 'open') {
+      if (gift.state === 'open' && gift.t < 1) gift.t = 9;               // schon früher geöffnet: liegt einfach da
       gift.t += dt;
-      const k = Math.min(1, gift.t / 0.6);
-      inner.position.y = S / 2 + 0.05 + k * 1.2;
-      inner.scale.setScalar(1 - k);
-      glow.material.opacity = 0.9 * (1 - k); glow.scale.setScalar(1.6 + k * 2);
-      if (k >= 1) gift.state = 'off';
+      const k = Math.min(1, gift.t / 0.8), e = k * k * (3 - 2 * k), burst = Math.max(0, 1 - gift.t / 1.6);
+      setLid(e);
+      y0 ??= inner.position.y; r0 ??= inner.rotation.y;
+      inner.position.y = y0 + (S / 2 - y0) * e;
+      inner.rotation.y = r0 + (ROT - r0) * e;
+      glow.material.opacity = 0.16 + 0.03 * Math.sin(t * 1.6 + ph) + 0.8 * burst; glow.scale.setScalar(1.2 + burst * 2.2);
+      if (k >= 1) gift.state = 'open';
       return;
     }
     inner.position.y = S / 2 + 0.05 + 0.08 * Math.sin(t * 2 + ph);
-    inner.rotation.y = t * 0.6 + ph;
+    inner.rotation.y = (t * 0.6 + ph) % (Math.PI * 2);
     glow.material.opacity = 0.45 + 0.25 * Math.sin(t * 3 + ph);
   } });
   return gift;

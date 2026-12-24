@@ -9,6 +9,7 @@ import { createSurprises } from './ueberraschung.js';
 import { checkPassword } from './geheim.js';
 import { createFootprints } from './footprints.js';
 import { createCoffee } from './kaffee.js';
+import { createIntro } from './intro.js';
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
 const canvas = document.getElementById('game');
@@ -56,7 +57,7 @@ function updateCamRig(dt) {
   // Laufen weich mitteln, damit kurzes Anhalten nicht gleich zoomt
   const speed = Math.hypot(player.vel.x, player.vel.z) / 1.3;
   cam.move += (Math.min(1, speed) - cam.move) * (1 - Math.exp(-(speed > cam.move ? 1.2 : 0.8) * dt));
-  const task = player.locked;
+  const task = player.locked && !intro.active;
   const shot = player.shot;                // feste Einstellung einer Zwischenszene
   const goal = shot || (task ? CAM.task : {
     dist: CAM.stand.dist + (CAM.walk.dist - CAM.stand.dist) * cam.move,
@@ -115,14 +116,24 @@ player.spawn(L.start);
 camera.position.copy(player.pos).add(CAM_OFFSET);
 // Passwort: einmal richtig eingegeben, merkt sich das Gerät es
 const password = await askPassword();
-{ const box = document.getElementById('loading'); box.classList.add('done'); setTimeout(() => box.remove(), 1000); }
-const interaction = createInteraction(player, createCoffee(scene, camera, player));
+const interaction = createInteraction(player, createCoffee(scene, camera, player), () => surprises);
 const surprises = createSurprises(scene, player, password, camera);
 const footprints = createFootprints(scene, player);
+// Kameraflug nur beim allerersten Start (noch kein Geschenk gefunden); die Geschenke bleiben dabei versteckt
+const intro = createIntro(scene, camera, player);
+if (surprises.fresh) {
+  updateCamRig(0);
+  const at = player.pos.clone().add(LOOK_OFFSET), eye = at.clone().add(CAM_OFFSET);
+  for (const g of surprises.gifts) g.hide = true;
+  intro.start(eye, at, () => { for (const g of surprises.gifts) g.hide = false; });
+  intro.update(0);
+  renderer.render(scene, camera);          // Grafik vorbereiten, solange das Ladebild noch davor liegt
+}
+{ const box = document.getElementById('loading'); box.classList.add('done'); setTimeout(() => box.remove(), 1000); }
 player.loadExtra(loader); // Aufheben, Hüpfen, Tanzen im Hintergrund nachladen
 
 // Zum Testen von außen
-window.game = { scene, camera, player, renderer, joy, interaction, surprises, cam, footprints };
+window.game = { scene, camera, player, renderer, joy, interaction, surprises, cam, footprints, intro };
 
 const clock = new THREE.Clock();
 const camTarget = new THREE.Vector3();
@@ -144,9 +155,12 @@ renderer.setAnimationLoop(() => {
   updateCamRig(dt);
   camTarget.copy(player.pos).add(LOOK_OFFSET);
   const want = camTarget.clone().add(CAM_OFFSET);
-  camera.position.lerp(want, 1 - Math.exp(-5 * dt));
-  camera.lookAt(camera.position.clone().sub(CAM_OFFSET));
-  snow.center.copy(player.pos);
+  if (intro.active) intro.update(dt);
+  else {
+    camera.position.lerp(want, 1 - Math.exp(-5 * dt));
+    camera.lookAt(camera.position.clone().sub(CAM_OFFSET));
+    snow.center.copy(player.pos);
+  }
   for (const a of animated) a.update(dt, t);
 
   renderer.render(scene, camera);
