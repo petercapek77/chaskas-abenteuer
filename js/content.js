@@ -7,8 +7,33 @@
 
 export const CONTENT = {
   // G1 und G3 sind Filme (siehe FILMS in ueberraschung.js)
-  G2: { title: 'Platzhalter 2 · Der Schneemann',
-        text: 'Hier kommt die zweite Erinnerung hin.' },
+  // G2: Der Schneemann ist in geheimer Mission da und liest fremde Fragen vor (schneemann.js).
+  // Falsche Antworten dürfen wiederholt werden
+  G2: {
+    hallo: [
+      'Psst! Bist du Chaska? Locken, Brille, roter Lippenstift … ja, passt.',
+      'Ich bin in geheimer Mission hier. Wer mich schickt, darf ich nicht verraten.',
+      'Nur so viel: Ich soll testen, wie gut du eine gewisse Person kennst.',
+    ],
+    fragen: [
+      { frage: 'Frage eins. Ich lese nur vor: „Was ist meine Lieblingsfrisur an dir?“', antworten: [
+        { text: 'Glatze', sagt: 'Die trage schon ich. Unterm Hut.' },
+        { text: 'Die Gebimmselfrisur', sagt: 'Richtig! Das steht hier sogar dreimal unterstrichen.', richtig: true },
+        { text: 'Vom Winde verweht', sagt: 'Schön dramatisch. Steht hier aber nicht.' },
+      ] },
+      { frage: 'Frage zwei: „Wo verbringe ich sehr viel Zeit?“', antworten: [
+        { text: 'Im Fitnessstudio', sagt: 'Hihihi! Entschuldigung. Ich muss ernst bleiben.' },
+        { text: 'Beim Aufräumen', sagt: 'Davon steht hier nichts. Wirklich gar nichts.' },
+        { text: 'Auf dem Klo', sagt: 'Richtig. Ich fürchte, dort ist auch dieser Zettel entstanden.', richtig: true },
+      ] },
+      { frage: 'Jetzt wird es ernst. „Wer ist mein Lieblingsmensch?“', antworten: [
+        { text: 'Der Paketbote', sagt: 'Knapp. Aber der klingelt nur und geht wieder.' },
+        { text: 'Ich', sagt: 'Ja. Du. Mit riesigem Abstand.', richtig: true },
+        { text: 'Der Schneemann', sagt: 'Ich bin gerührt. Aber ich bin kein Mensch.' },
+      ] },
+    ],
+    schluss: 'Mission erfüllt. Und falls jemand fragt: Ich war nie hier.',
+  },
   // G4: erst die Bildergeschichte (geschichte.js), dann das Sternbild zum Selberzeichnen (sternbild.js)
   G4: { geschichte: [
           'In einer klaren Winternacht blieb Chaska plötzlich stehen.',

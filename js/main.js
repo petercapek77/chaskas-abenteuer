@@ -83,7 +83,8 @@ function updateCamRig(dt) {
   }
   const r = cam.deg * Math.PI / 180, h = cam.dist * Math.cos(r);
   CAM_OFFSET.set(Math.sin(cam.yaw) * h, cam.dist * Math.sin(r), Math.cos(cam.yaw) * h);
-  LOOK_OFFSET.set(-Math.sin(cam.yaw) * 0.2, cam.lookY, -Math.cos(cam.yaw) * 0.2);
+  // dx/dz: Blickmitte neben Chaska (Gespräch zu zweit)
+  LOOK_OFFSET.set(-Math.sin(cam.yaw) * 0.2 + (shot?.dx || 0), cam.lookY, -Math.cos(cam.yaw) * 0.2 + (shot?.dz || 0));
 }
 { const r = cam.deg * Math.PI / 180; CAM_OFFSET.set(0, cam.dist * Math.sin(r), cam.dist * Math.cos(r)); }
 
@@ -115,7 +116,7 @@ camera.position.copy(player.pos).add(CAM_OFFSET);
 const password = await askPassword();
 { const box = document.getElementById('loading'); box.classList.add('done'); setTimeout(() => box.remove(), 1000); }
 const interaction = createInteraction(player, createCoffee(scene, camera, player));
-const surprises = createSurprises(scene, player, password);
+const surprises = createSurprises(scene, player, password, camera);
 const footprints = createFootprints(scene, player);
 player.loadExtra(loader); // Aufheben, Hüpfen, Tanzen im Hintergrund nachladen
 

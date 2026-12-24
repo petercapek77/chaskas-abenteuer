@@ -5,10 +5,11 @@ import { CONTENT, ALL_DONE_HINT } from './content.js';
 import { loadText, loadImage } from './geheim.js';
 import { createRiddle, createGoldHeart } from './raetsel.js';
 import { createStarSky } from './sternbild.js';
+import { createSnowman } from './schneemann.js';
 import { createStory } from './geschichte.js';
 
 // Alle versteckten Geschenke. Läuft Chaska hinein, hüpft sie, das Geschenk springt auf und
-//   G4 → Bildergeschichte (geschichte.js), dann Sternbild zum Zeichnen (sternbild.js)   ·   u… → ein Foto (Polaroid, verschlüsselt)   ·   FILMS → ein Kurzfilm (verschlüsselt)   ·   G… → eine Erinnerungskarte
+//   G2 → der Schneemann stellt Fragen (schneemann.js)   ·   G4 → Bildergeschichte (geschichte.js), dann Sternbild zum Zeichnen (sternbild.js)   ·   u… → ein Foto (Polaroid, verschlüsselt)   ·   FILMS → ein Kurzfilm (verschlüsselt)   ·   G… → eine Erinnerungskarte
 // Jedes Geschenk schenkt außerdem einen Buchstaben (raetsel.js).
 // Sind alle gefunden, liegt unter dem großen Weihnachtsbaum das Finale-Geschenk mit dem Rätsel.
 const SAVE_KEY = 'chaska-geschenke';
@@ -16,14 +17,14 @@ const FINALE_POS = [L.bigTree[0], L.bigTree[1] + 5];
 const FILMS = { G1: 'film1', G3: 'film2' };   // Geschenk → assets/geheim/<name>a.bin + <name>b.bin (MP4 in zwei Hälften) und <name>p.bin (Vorschaubild)
 const COLORS = [0xc8323c, 0x2f8f5b, 0x3f6fc4, 0xd9587f, 0x7d53b5, 0xd8792f];
 
-export function createSurprises(scene, player, password) {
+export function createSurprises(scene, player, password, camera) {
   const ids = Object.keys(L.gifts), total = ids.length;
   if (new URLSearchParams(location.search).has('reset')) localStorage.removeItem(SAVE_KEY);
   let opened = new Set();
   try { opened = new Set(JSON.parse(localStorage.getItem(SAVE_KEY) || '[]').filter(id => ids.includes(id) || id === 'FINALE')); } catch {}
   const count = () => ids.filter(id => opened.has(id)).length;
 
-  const riddle = createRiddle(), heart = createGoldHeart(scene), sky = createStarSky();
+  const riddle = createRiddle(), heart = createGoldHeart(scene), sky = createStarSky(), snowman = createSnowman(player, camera);
   const story = createStory([1, 2, 3, 4].map(n => `assets/bilder/sterne${n}.jpg`));
 
   // Inhalte im Hintergrund entschlüsseln
@@ -107,6 +108,8 @@ export function createSurprises(scene, player, password) {
   video.addEventListener('pause', () => { if (!video.ended && film.dataset.state === 'playing') filmState('ready'); });
   video.addEventListener('ended', () => filmState('ended'));
 
+  const showSnowman = id => snowman.play(CONTENT[id]).then(finish);
+
   // Erst die Bildergeschichte; der Sternenhimmel liegt schon dahinter, wenn sie ausblendet
   const showSky = async id => {
     await story.play(CONTENT[id].geschichte, CONTENT[id].knopf);
@@ -161,7 +164,7 @@ export function createSurprises(scene, player, password) {
       if (busy) {
         if (pendingId && (timer -= dt) <= 0) {
           if (pendingId === 'FINALE' && texts.raetsel) playFinale();
-          else (FILMS[pendingId] ? showFilm : pendingId === 'G4' ? showSky : pendingId[0] === 'u' ? showPhoto : showCard)(pendingId);
+          else (FILMS[pendingId] ? showFilm : pendingId === 'G4' ? showSky : pendingId === 'G2' ? showSnowman : pendingId[0] === 'u' ? showPhoto : showCard)(pendingId);
           pendingId = null;
         }
         return;
