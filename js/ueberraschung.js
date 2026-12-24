@@ -4,9 +4,11 @@ import { L } from './layout.js';
 import { CONTENT, ALL_DONE_HINT } from './content.js';
 import { loadText, loadImage } from './geheim.js';
 import { createRiddle, createGoldHeart } from './raetsel.js';
+import { createStarSky } from './sternbild.js';
+import { createStory } from './geschichte.js';
 
 // Alle versteckten Geschenke. Läuft Chaska hinein, hüpft sie, das Geschenk springt auf und
-//   u… → ein Foto (Polaroid, verschlüsselt)   ·   FILMS → ein Kurzfilm (verschlüsselt)   ·   G… → eine Erinnerungskarte
+//   G4 → Bildergeschichte (geschichte.js), dann Sternbild zum Zeichnen (sternbild.js)   ·   u… → ein Foto (Polaroid, verschlüsselt)   ·   FILMS → ein Kurzfilm (verschlüsselt)   ·   G… → eine Erinnerungskarte
 // Jedes Geschenk schenkt außerdem einen Buchstaben (raetsel.js).
 // Sind alle gefunden, liegt unter dem großen Weihnachtsbaum das Finale-Geschenk mit dem Rätsel.
 const SAVE_KEY = 'chaska-geschenke';
@@ -21,7 +23,8 @@ export function createSurprises(scene, player, password) {
   try { opened = new Set(JSON.parse(localStorage.getItem(SAVE_KEY) || '[]').filter(id => ids.includes(id) || id === 'FINALE')); } catch {}
   const count = () => ids.filter(id => opened.has(id)).length;
 
-  const riddle = createRiddle(), heart = createGoldHeart(scene);
+  const riddle = createRiddle(), heart = createGoldHeart(scene), sky = createStarSky();
+  const story = createStory([1, 2, 3, 4].map(n => `assets/bilder/sterne${n}.jpg`));
 
   // Inhalte im Hintergrund entschlüsseln
   let texts = {};
@@ -104,10 +107,23 @@ export function createSurprises(scene, player, password) {
   video.addEventListener('pause', () => { if (!video.ended && film.dataset.state === 'playing') filmState('ready'); });
   video.addEventListener('ended', () => filmState('ended'));
 
+  // Erst die Bildergeschichte; der Sternenhimmel liegt schon dahinter, wenn sie ausblendet
+  const showSky = async id => {
+    await story.play(CONTENT[id].geschichte, CONTENT[id].knopf);
+    setTimeout(() => story.hide(), 700);
+    await sky.play(CONTENT[id], label(id));
+    finish();
+  };
+
   for (const box of [photo, card, film]) box.querySelector('button').addEventListener('click', () => {
     if (!box.classList.contains('show')) return;
     box.classList.remove('show');
     if (box === film) { filmId = null; video.pause(); }
+    finish();
+  });
+
+  // Geschenk zu Ende angesehen: weiterlaufen, Buchstabe, ggf. Finale freischalten
+  function finish() {
     player.locked = false;
     busy = false;
     riddle.award(count());
@@ -117,7 +133,7 @@ export function createSurprises(scene, player, password) {
       setTimeout(() => toast.classList.add('show'), 1900);
       setTimeout(() => toast.classList.remove('show'), 8000);
     }
-  });
+  }
 
   // Finale: Freudentanz, goldenes Herz, letzter Buchstabe, dann das Rätsel.
   // Gespeichert wird erst, wenn es gelöst ist – lädt sie vorher neu, liegt das Geschenk wieder da.
@@ -140,12 +156,12 @@ export function createSurprises(scene, player, password) {
 
   return {
     gifts,
-    get filmOpen() { return filmId !== null; },
+    get filmOpen() { return filmId !== null || sky.open || story.open; },
     update(dt) {
       if (busy) {
         if (pendingId && (timer -= dt) <= 0) {
           if (pendingId === 'FINALE' && texts.raetsel) playFinale();
-          else (FILMS[pendingId] ? showFilm : pendingId[0] === 'u' ? showPhoto : showCard)(pendingId);
+          else (FILMS[pendingId] ? showFilm : pendingId === 'G4' ? showSky : pendingId[0] === 'u' ? showPhoto : showCard)(pendingId);
           pendingId = null;
         }
         return;

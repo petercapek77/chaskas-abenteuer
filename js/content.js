@@ -9,8 +9,17 @@ export const CONTENT = {
   // G1 und G3 sind Filme (siehe FILMS in ueberraschung.js)
   G2: { title: 'Platzhalter 2 · Der Schneemann',
         text: 'Hier kommt die zweite Erinnerung hin.' },
-  G4: { title: 'Platzhalter 4 · Die Lichtung',
-        text: 'Hier kommt die vierte Erinnerung hin.' },
+  // G4: erst die Bildergeschichte (geschichte.js), dann das Sternbild zum Selberzeichnen (sternbild.js)
+  G4: { geschichte: [
+          'In einer klaren Winternacht blieb Chaska plötzlich stehen.',
+          'Sie breitete die Arme aus und ließ sich einfach fallen.',
+          'Der Schnee war weich, und die Welt wurde ganz still.',
+          'Nur die Sterne waren noch wach.',
+        ],
+        aufgabe: 'Dein Name steht in den Sternen.\nMal ihn mit dem Finger an den Himmel.',
+        titel: 'Du bist der hellste Stern am Himmel.',
+        text: '',
+        knopf: 'Weiter ✦' },
   G5: { title: 'Platzhalter 5 · Der hohle Baum',
         text: 'Hier kommt die fünfte Erinnerung hin.' },
   G6: { title: 'Platzhalter 6 · Der Markt',

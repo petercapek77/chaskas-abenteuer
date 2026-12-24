@@ -129,7 +129,7 @@ let frames = 0, fpsT = 0, fps = 0;
 
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (surprises.filmOpen) return;   // Spiel hält an, damit der Film auf dem Handy flüssig läuft
+  if (surprises.filmOpen) return;   // Spiel hält an, damit Film und Sternbild auf dem Handy flüssig laufen
   const t = clock.elapsedTime;
   player.update(dt, toWorld(joy.read()));
   interaction.update(dt, t);
