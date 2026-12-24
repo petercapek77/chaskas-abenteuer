@@ -2,6 +2,24 @@
 // damit es sofort läuft, während das Spiel noch lädt. main.js entfernt #loading danach komplett.
 (() => {
   const box = document.getElementById('loading'), text = document.getElementById('loadtext');
+
+  // Kommt ein Teil des Spiels gar nicht an (kein Netz), lädt die Seite bis zu dreimal von selbst neu.
+  // Klappt auch das nicht, steht dort, was zu tun ist, und Antippen versucht es noch einmal.
+  const KEY = 'chaska-neuversuch';
+  let failed = false;
+  window.ladenGescheitert = () => {
+    if (failed) return;
+    failed = true;
+    const n = +(sessionStorage.getItem(KEY) || 0) + 1;
+    sessionStorage.setItem(KEY, n);
+    if (n <= 3) return setTimeout(() => location.reload(), 1500 * n);
+    clearInterval(timer);
+    text.classList.remove('swap');
+    text.style.cssText = 'text-align:center;white-space:pre-line';
+    text.textContent = 'Das Internet ist eingeschneit.\nTippe, um es nochmal zu versuchen.';
+    box.addEventListener('click', () => { sessionStorage.removeItem(KEY); location.reload(); }, { once: true });
+  };
+  window.ladenFertig = () => sessionStorage.removeItem(KEY);
   const LINES = [
     'Schnee wird frisch gestreut …',
     'Geschenke werden versteckt …',
@@ -15,7 +33,7 @@
   const timer = setInterval(() => {
     if (!box.isConnected) return clearInterval(timer);
     text.classList.add('swap');
-    setTimeout(() => { text.textContent = LINES[i = (i + 1) % LINES.length]; text.classList.remove('swap'); }, 350);
+    setTimeout(() => { if (failed) return; text.textContent = LINES[i = (i + 1) % LINES.length]; text.classList.remove('swap'); }, 350);
   }, 2600);
 
   const snow = box.querySelector('.flakes');

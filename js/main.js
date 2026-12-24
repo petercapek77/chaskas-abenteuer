@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createModelLoader } from './laden.js';
 import { buildWorld, animated, snow } from './world.js';
 import { Player } from './player.js';
 import { createJoystick } from './joystick.js';
@@ -102,14 +102,15 @@ const bar = document.getElementById('bar');
 let pWorld = 0, pPlayer = 0;
 const progress = () => { const p = 0.7 * pWorld + 0.3 * pPlayer; bar.style.width = (p * 100).toFixed(0) + '%'; };
 
-const loader = new GLTFLoader();
+const loader = createModelLoader();
 const player = new Player();
 const joy = createJoystick(document.getElementById('joystick'), document.getElementById('knob'));
 
 await Promise.all([
   buildWorld(scene, loader, p => { pWorld = p; progress(); }),
   player.load(loader, scene, p => { pPlayer = p; progress(); }),
-]);
+]).catch(err => { window.ladenGescheitert?.(); throw err; });
+window.ladenFertig?.();
 player.spawn(L.start);
 camera.position.copy(player.pos).add(CAM_OFFSET);
 // Passwort: einmal richtig eingegeben, merkt sich das Gerät es

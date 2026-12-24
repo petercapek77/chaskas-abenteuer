@@ -3,6 +3,8 @@
 //   "Salted__" + 8 Byte Salz + Chiffretext; Schlüssel (32) + IV (16) per PBKDF2-SHA256 aus dem Passwort.
 // Das Passwort steht nirgends im Code.
 
+import { loadFile } from './laden.js';
+
 const DIR = 'assets/geheim/';
 const ITER = 100000;
 const enc = new TextEncoder();
@@ -19,9 +21,7 @@ async function decrypt(buf, password) {
 }
 
 const fetchBin = async name => {
-  const r = await fetch(DIR + name);
-  if (!r.ok) throw new Error(name + ' nicht gefunden');
-  return r.arrayBuffer();
+  return loadFile(DIR + name);
 };
 
 // Prüft das Passwort; true, wenn es stimmt
