@@ -370,3 +370,47 @@ body.scene #joystick { opacity: 0; pointer-events: none; }
 }
 #schneemann button:active { transform: scale(.97); }
 #schneemann button:disabled { opacity: .45; text-decoration: line-through; }
+
+/* ---------- Rätsel im hohlen Baum ---------- */
+#baum {
+  position: fixed; inset: 0; z-index: 10; overflow: hidden; text-align: center; color: #fff3d6; background: #0a0710;
+  opacity: 0; pointer-events: none; transition: opacity .7s; -webkit-user-select: none; user-select: none;
+}
+#baum.show { opacity: 1; pointer-events: auto; }
+#baum img { position: absolute; max-width: none; pointer-events: none; }
+#baum canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#baum .raetsel { position: absolute; left: 24px; right: 24px; top: 46%; transform: translateY(-50%); transition: opacity .6s; }
+#baum .count { font-size: 13px; color: #ffe2a8; margin-bottom: 18px; }
+#baum img.herz { opacity: 0; -webkit-mask-image: radial-gradient(closest-side, #000 80%, transparent); mask-image: radial-gradient(closest-side, #000 80%, transparent); }
+#baum .brief {
+  position: relative; max-width: 350px; margin: 0 auto 38px; padding: 30px 20px 46px; box-sizing: border-box; text-align: left; color: #4b2f1c;
+  background: linear-gradient(rgba(120,80,30,0) 49.6%, rgba(120,80,30,.16) 50%, rgba(255,255,255,.25) 50.5%, rgba(255,255,255,0) 54%), radial-gradient(circle at 45% 35%, #fff8e6, #f6e6c4 75%, #e9d2a4);
+  border-radius: 3px; box-shadow: 0 0 70px rgba(255,185,90,.28), 0 14px 30px rgba(0,0,0,.6); transform: rotate(-1.8deg); transform-origin: 50% 0;
+}
+#baum.show .brief { animation: brief .9s .25s cubic-bezier(.3,1.2,.5,1) backwards; }
+@keyframes brief { from { transform: translateY(40px) rotate(5deg) scale(.86); opacity: 0; } }
+#baum .anrede, #baum p { font-family: 'Bradley Hand', 'Noteworthy', 'Segoe Print', cursive; font-weight: 700; }
+#baum .anrede { font-size: min(22px, 5.8vw); margin-bottom: 12px; }
+#baum p { margin: 0; font-size: min(17px, 4.3vw); line-height: 1.75; white-space: pre-line; }
+#baum .siegel {
+  position: absolute; right: 22px; bottom: -16px; width: 48px; height: 48px; border-radius: 47% 53% 50% 50% / 52% 48% 53% 47%; display: grid; place-items: center;
+  font-size: 21px; color: #7d1420; text-shadow: 0 1px 0 rgba(255,170,160,.45); background: radial-gradient(circle at 36% 30%, #dd4a50, #b3202c 58%, #8d1420);
+  box-shadow: 0 3px 7px rgba(0,0,0,.4), inset 0 0 0 5px rgba(120,12,24,.28);
+}
+#baum.sucht .raetsel { opacity: 0; pointer-events: none; }
+#baum .fund {
+  position: absolute; left: 50%; top: calc(74px + env(safe-area-inset-top)); width: max-content; max-width: calc(100% - 48px); box-sizing: border-box;
+  transform: translate(-50%, -10px); padding: 12px 20px; border-radius: 20px; background: #fffaf0; color: #4a3418; text-wrap: balance;
+  font: 19px/1.35 'Marker Felt', 'Chalkboard SE', 'Comic Sans MS', cursive; opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none;
+}
+#baum .fund.in { opacity: 1; transform: translate(-50%, 0); }
+#baum .end {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 90px 24px calc(36px + env(safe-area-inset-bottom)); opacity: 0; transition: opacity 1.2s; pointer-events: none;
+  background: linear-gradient(rgba(14,8,10,0), rgba(14,8,10,.82) 45%);
+}
+#baum.ended .end { opacity: 1; pointer-events: auto; }
+#baum h2 { margin: 0 0 18px; font: italic 700 28px/1.25 Georgia, 'Times New Roman', serif; color: #ffe2a0; text-shadow: 0 0 18px rgba(255,205,110,.6); text-wrap: balance; }
+#baum button {
+  padding: 11px 30px; border: 0; border-radius: 24px; font: 700 17px -apple-system, system-ui, sans-serif; color: #5a3a08;
+  background: radial-gradient(circle at 35% 30%, #fff8e0, #f6d27a 55%, #e0a63e); box-shadow: 0 3px 12px rgba(0,0,0,.35);
+}
