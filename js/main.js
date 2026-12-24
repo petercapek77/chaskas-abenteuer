@@ -10,6 +10,7 @@ import { checkPassword } from './geheim.js';
 import { createFootprints } from './footprints.js';
 import { createCoffee } from './kaffee.js';
 import { createIntro } from './intro.js';
+import { createAmbience } from './klang.js';
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
 const canvas = document.getElementById('game');
@@ -105,6 +106,7 @@ const progress = () => { const p = 0.7 * pWorld + 0.3 * pPlayer; bar.style.width
 
 const loader = createModelLoader();
 const player = new Player();
+const ambience = createAmbience(document.querySelector('#film video'));   // muss vor dem „Los“-Tippen bereit sein
 const joy = createJoystick(document.getElementById('joystick'), document.getElementById('knob'));
 
 await Promise.all([
@@ -130,10 +132,11 @@ if (surprises.fresh) {
   renderer.render(scene, camera);          // Grafik vorbereiten, solange das Ladebild noch davor liegt
 }
 { const box = document.getElementById('loading'); box.classList.add('done'); setTimeout(() => box.remove(), 1000); }
+ambience.start();
 player.loadExtra(loader); // Aufheben, Hüpfen, Tanzen im Hintergrund nachladen
 
 // Zum Testen von außen
-window.game = { scene, camera, player, renderer, joy, interaction, surprises, cam, footprints, intro };
+window.game = { scene, camera, player, renderer, joy, interaction, surprises, cam, footprints, intro, ambience };
 
 const clock = new THREE.Clock();
 const camTarget = new THREE.Vector3();
