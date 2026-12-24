@@ -338,3 +338,35 @@ body.scene #joystick { opacity: 0; pointer-events: none; }
   opacity: 0; pointer-events: none; transition: opacity .8s;
 }
 #geschichte.ready button { opacity: 1; pointer-events: auto; }
+
+/* ---------- Gespräch mit dem Schneemann ---------- */
+#schneemann { position: fixed; inset: 0; z-index: 9; opacity: 0; pointer-events: none; transition: opacity .35s; }
+#schneemann.show { opacity: 1; pointer-events: auto; }
+#schneemann .blase {
+  position: absolute; left: 18px; right: 18px; max-width: 420px; box-sizing: border-box; padding: 15px 18px; border-radius: 20px;
+  background: #fffaf0; color: #4a3418; text-align: center; text-wrap: balance; box-shadow: 0 6px 20px rgba(0,0,0,.3);
+  font: 20px/1.35 'Marker Felt', 'Chalkboard SE', 'Comic Sans MS', cursive; opacity: 0; transform-origin: var(--spitze) 100%;
+}
+#schneemann .blase.in { opacity: 1; animation: blase .35s cubic-bezier(.3,1.5,.5,1); }
+#schneemann .blase::after {
+  content: ''; position: absolute; left: var(--spitze); bottom: -13px; margin-left: -11px;
+  border: 11px solid transparent; border-bottom: 0; border-top: 14px solid #fffaf0;
+}
+#schneemann .blase.wartet { padding-bottom: 27px; }
+#schneemann .blase.wartet::before {
+  content: ''; position: absolute; left: 50%; bottom: 11px; margin-left: -7px;
+  border: 7px solid transparent; border-bottom: 0; border-top: 9px solid #d9a441; animation: tippen 1s ease-in-out infinite;
+}
+@keyframes tippen { 50% { transform: translateY(4px); } }
+@keyframes blase { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+#schneemann .antworten {
+  position: absolute; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); width: min(calc(100% - 40px), 360px);
+  display: flex; flex-direction: column; gap: 10px; transform: translate(-50%, 14px); opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s;
+}
+#schneemann .antworten.in { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+#schneemann button {
+  padding: 13px 16px; border: 0; border-radius: 24px; font: 600 17px -apple-system, system-ui, sans-serif; color: #5a3a08;
+  background: linear-gradient(#fff8e0, #f3d48a); box-shadow: 0 3px 10px rgba(0,0,0,.28); -webkit-tap-highlight-color: transparent;
+}
+#schneemann button:active { transform: scale(.97); }
+#schneemann button:disabled { opacity: .45; text-decoration: line-through; }
