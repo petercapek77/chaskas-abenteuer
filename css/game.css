@@ -282,3 +282,59 @@ body.scene #joystick { opacity: 0; pointer-events: none; }
 #raetsel.ended .pool { display: none; }
 #raetsel.ended .end { height: auto; opacity: 1; pointer-events: auto; }
 @keyframes solvedwave { 0% { transform: none; } 45% { transform: translateY(-16px) scale(1.15); } 100% { transform: none; } }
+
+
+/* ---------- Sternbild auf der Lichtung ---------- */
+#sternbild {
+  text-wrap: balance;
+  position: fixed; inset: 0; z-index: 10; overflow: hidden; text-align: center; color: #fff3d6;
+  background: linear-gradient(#0d1233 0%, #1d2458 48%, #45407f 78%, #8a6590 100%);
+  opacity: 0; pointer-events: none; transition: opacity .7s;
+}
+#sternbild.show { opacity: 1; pointer-events: auto; }
+#sternbild canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#sternbild .head { position: absolute; left: 24px; right: 24px; top: calc(26px + env(safe-area-inset-top)); pointer-events: none; transition: opacity .6s; }
+#sternbild .count { font-size: 13px; color: #ffe2a8; margin-bottom: 10px; }
+#sternbild .task { font: italic 19px/1.4 Georgia, 'Times New Roman', serif; white-space: pre-line; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+#sternbild.solved .head { opacity: 0; }
+#sternbild .end {
+  position: absolute; left: 24px; right: 24px; top: 71%; opacity: 0; transform: translateY(14px);
+  transition: opacity 1.2s, transform 1.2s; pointer-events: none;
+}
+#sternbild.ended .end { opacity: 1; transform: none; pointer-events: auto; }
+#sternbild p:empty { display: none; }
+#sternbild h2 { margin: 0 0 18px; font: italic 700 29px/1.25 Georgia, 'Times New Roman', serif; color: #ffe2a0; text-shadow: 0 0 18px rgba(255, 205, 110, .7); }
+#sternbild p { margin: 0 0 18px; font: 18px/1.45 Georgia, 'Times New Roman', serif; white-space: pre-line; text-shadow: 0 1px 6px rgba(0,0,0,.45); }
+#sternbild button {
+  padding: 11px 30px; border: 0; border-radius: 24px; font: 700 17px -apple-system, system-ui, sans-serif; color: #5a3a08;
+  background: radial-gradient(circle at 35% 30%, #fff8e0, #f6d27a 55%, #e0a63e); box-shadow: 0 3px 12px rgba(0,0,0,.35);
+}
+
+/* ---------- Bildergeschichte vor dem Sternbild ---------- */
+#geschichte {
+  position: fixed; inset: 0; z-index: 11; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: #0d1233; opacity: 0; pointer-events: none; transition: opacity .8s; text-align: center; overflow: hidden;
+  padding: calc(8px + env(safe-area-inset-top)) 0 calc(14px + env(safe-area-inset-bottom)); box-sizing: border-box;
+}
+#geschichte.show { opacity: 1; pointer-events: auto; }
+#geschichte .stack {
+  position: relative; flex: none; aspect-ratio: 5 / 8;
+  width: min(82vw, 430px, calc((var(--app-h, 100dvh) - 196px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 5 / 8));
+}
+#geschichte .bild {
+  position: absolute; inset: 0; box-sizing: border-box; padding: 9px; background: #fbf4e4; border-radius: 3px; visibility: hidden;
+  box-shadow: 0 10px 30px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.4); overflow: hidden;
+}
+#geschichte .aus { width: 100%; height: 100%; overflow: hidden; }
+#geschichte .bild img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#geschichte p {
+  flex: none; margin: 26px 22px 0; min-height: 2.8em; display: flex; align-items: center; justify-content: center; text-wrap: balance;
+  font: italic 21px/1.4 Georgia, 'Times New Roman', serif; color: #fff3d6; opacity: 0; transition: opacity .5s;
+}
+#geschichte p.in { opacity: 1; transition-duration: 1.1s; }
+#geschichte button {
+  flex: none; margin-top: 8px; padding: 11px 30px; border: 0; border-radius: 24px; font: 700 17px -apple-system, system-ui, sans-serif; color: #5a3a08;
+  background: radial-gradient(circle at 35% 30%, #fff8e0, #f6d27a 55%, #e0a63e); box-shadow: 0 3px 12px rgba(0,0,0,.35);
+  opacity: 0; pointer-events: none; transition: opacity .8s;
+}
+#geschichte.ready button { opacity: 1; pointer-events: auto; }
