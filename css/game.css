@@ -177,23 +177,25 @@ body.scene #joystick { opacity: 0; pointer-events: none; }
 
 /* ---------- Film-Geschenk ---------- */
 #film {
-  position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
-  background: rgba(20, 16, 40, .82); opacity: 0; pointer-events: none; transition: opacity .35s;
-  padding: calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); box-sizing: border-box;
+  /* Der Film nutzt den ganzen Bildschirm; Titel und Knopf liegen darauf und verschwinden, solange er läuft */
+  position: fixed; inset: 0; z-index: 10; overflow: hidden; text-align: center;
+  background: #0b0d1f; opacity: 0; pointer-events: none; transition: opacity .35s;
 }
 #film.show { opacity: 1; pointer-events: auto; }
-#film .frame { text-align: center; transform: scale(.92); transition: transform .45s cubic-bezier(.3,1.5,.5,1); }
+#film .frame { position: absolute; inset: 0; transform: scale(.94); transition: transform .45s cubic-bezier(.3,1.2,.5,1); }
 #film.show .frame { transform: none; }
-#film .count { font-size: 13px; color: #ffe2a8; margin-bottom: 8px; }
-#film .screen {
-  position: relative; margin: 0 auto; aspect-ratio: 9 / 16; overflow: hidden; border-radius: 16px; background: #10142c;
-  width: min(92vw, calc((100dvh - 190px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 9 / 16));
-  border: 2px solid #e8c77c; box-shadow: 0 12px 40px rgba(0,0,0,.5), 0 0 34px rgba(255, 210, 120, .4);
-  cursor: pointer; -webkit-tap-highlight-color: transparent;
+#film .count { position: absolute; z-index: 1; left: 0; right: 0; top: calc(14px + env(safe-area-inset-top)); font-size: 13px; color: #ffe2a8; text-shadow: 0 1px 5px #000; }
+#film .screen { position: absolute; inset: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#film video { display: block; width: 100%; height: 100%; object-fit: contain; }
+@media (max-aspect-ratio: 9/16) { #film video { object-fit: cover; } }   /* hohe iPhones: ganz füllen, an den Seiten fällt nur etwas Wald weg */
+#film .screen::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 34%; pointer-events: none;
+  background: linear-gradient(rgba(11,13,31,0), rgba(11,13,31,.85) 75%);
 }
-#film video { display: block; width: 100%; height: 100%; object-fit: cover; }
+#film .count, #film h3, #film .frame > button, #film .screen::after { transition: opacity .35s; }
+#film[data-state="playing"] :is(.count, h3, .frame > button), #film[data-state="playing"] .screen::after { opacity: 0; pointer-events: none; }
 #film .play {
-  position: absolute; left: 50%; top: 84%; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%;
+  position: absolute; z-index: 1; left: 50%; bottom: calc(142px + env(safe-area-inset-bottom)); width: 84px; height: 84px; margin-left: -42px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; color: #5a3a08; font: 700 34px/1 -apple-system, system-ui, sans-serif;
   background: radial-gradient(circle at 35% 30%, #fff8e0, #f6d27a 55%, #e0a63e);
   box-shadow: 0 4px 14px rgba(0,0,0,.35), 0 0 26px rgba(255, 205, 110, .8); transition: opacity .25s;
@@ -206,12 +208,12 @@ body.scene #joystick { opacity: 0; pointer-events: none; }
 #film[data-state="ended"] .play::before, #film[data-state="fail"] .play::before { content: '↻'; border: 0; margin: 0; font-size: 42px; }
 #film[data-state="playing"] .play { opacity: 0; }
 @keyframes filmspin { to { transform: rotate(360deg); } }
-#film h3 { margin: 12px 0 0; min-height: 26px; font: italic 700 20px/1.3 Georgia, 'Times New Roman', serif; color: #fff3d6; }
+#film h3 { position: absolute; left: 20px; right: 20px; bottom: calc(88px + env(safe-area-inset-bottom)); margin: 0; pointer-events: none; text-shadow: 0 1px 6px #000; font: italic 700 20px/1.3 Georgia, 'Times New Roman', serif; color: #fff3d6; }
 #film button {
-  margin-top: 12px; padding: 10px 28px; border: 0; border-radius: 22px;
+  position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 11px 30px; border: 0; border-radius: 22px;
   font: 700 17px -apple-system, system-ui, sans-serif; color: #5a3a08;
   background: radial-gradient(circle at 35% 30%, #fff8e0, #f6d27a 55%, #e0a63e);
-  box-shadow: 0 3px 10px rgba(0,0,0,.25); opacity: .55; transition: opacity .3s;
+  box-shadow: 0 3px 10px rgba(0,0,0,.25); opacity: .7;
 }
 #film[data-state="ended"] button, #film[data-state="fail"] button { opacity: 1; }
 
