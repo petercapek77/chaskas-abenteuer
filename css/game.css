@@ -26,6 +26,7 @@ html.app #game { height: var(--app-h); }
   transition: transform .12s ease-out;
 }
 #joystick.active #knob { transition: none; }
+#joystick::before { content: ''; position: absolute; inset: -34px; border-radius: 50%; }   /* unsichtbar größer: auch ein Daumen knapp daneben lenkt */
 
 #loading { position: fixed; inset: 0; z-index: 20; overflow: hidden; background: #1c2148; color: #fff; transition: opacity .8s; }
 #loading .art {
@@ -457,3 +458,7 @@ body.scene #joystick { opacity: 0; pointer-events: none; }
   padding: 11px 30px; border: 0; border-radius: 24px; font: 700 17px -apple-system, system-ui, sans-serif; color: #5a3a08;
   background: radial-gradient(circle at 35% 30%, #fff8e0, #f6d27a 55%, #e0a63e); box-shadow: 0 3px 12px rgba(0,0,0,.35);
 }
+
+/* Geschlossene Geschenke dürfen keine Berührung mehr abfangen (ihr unsichtbarer Schlussknopf lag sonst über dem Joystick) */
+:is(#raetsel, #sternbild, #geschichte, #schneemann, #baum, #markt, #film, #card, #surprise):not(.show),
+:is(#raetsel, #sternbild, #geschichte, #schneemann, #baum, #markt, #film, #card, #surprise):not(.show) * { pointer-events: none !important; }
