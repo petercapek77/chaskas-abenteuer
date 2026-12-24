@@ -57,8 +57,15 @@ export const CONTENT = {
         },
         titel: 'Mein Herz hast du längst gefunden.',
         knopf: 'Weiter ✦' },
-  G6: { title: 'Platzhalter 6 · Der Markt',
-        text: 'Hier kommt die sechste Erinnerung hin.' },
+  // G6: drei Rubbellose (markt.js), in der Reihenfolge, in der sie rubbelt – egal, welches Los sie nimmt
+  G6: { aufgabe: 'Drei Lose liegen auf dem Tresen.\nRubbel sie mit dem Finger frei.',
+        lose: [
+          { art: 'Gutschein', text: 'Frühstück im Bett' },
+          { art: 'Niete!', text: 'Trostpreis: ein Kuss. Sofort einlösbar.', niete: true },
+          { art: 'Gutschein', text: 'Ein Abend, an dem du den Film aussuchst, ohne Diskussion' },
+        ],
+        titel: 'Einzulösen bei deinem Lieblingsmenschen.',
+        knopf: 'Weiter ✦' },
   FINALE: { title: 'Frohe Weihnachten',
         text: 'Platzhalter für die Schlussbotschaft.' },
 };
