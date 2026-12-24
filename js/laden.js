@@ -2,17 +2,24 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const TRIES = 6;
-const SILENCE = 12000;   // ms ohne ein einziges neues Datenpaket → neuer Versuch
+const SILENCE = 12000;   // ms, in denen bei keiner einzigen Datei etwas ankommt → Verbindung hängt, neuer Versuch
+const STUCK = 45000;     // ms, die eine einzelne Datei stumm bleiben darf, während andere noch laden (sie warten oft nur, bis sie dran sind)
 const wait = ms => new Promise(r => setTimeout(r, ms));
+let lastData = 0;        // wann zuletzt irgendeine Datei Daten bekommen hat
 
 async function once(url, again) {
   const stop = new AbortController();
-  let timer;
-  const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(), SILENCE); };
-  alive();
+  let own = performance.now();
+  const alive = () => { own = lastData = performance.now(); };
+  const begin = own;
+  const timer = setInterval(() => {
+    const now = performance.now();
+    if (now - Math.max(begin, lastData) > SILENCE || now - own > STUCK) stop.abort();
+  }, 1000);
   try {
     const r = await fetch(url, { signal: stop.signal, cache: again ? 'reload' : 'default' });
     if (!r.ok) throw Object.assign(new Error(`${url}: ${r.status}`), { missing: r.status === 404 });
+    alive();
     if (!r.body?.getReader) return await r.arrayBuffer();
     const reader = r.body.getReader(), parts = [];
     for (;;) {
@@ -21,7 +28,7 @@ async function once(url, again) {
       parts.push(value); alive();
     }
     return await new Blob(parts).arrayBuffer();
-  } finally { clearTimeout(timer); }
+  } finally { clearInterval(timer); }
 }
 
 export async function loadFile(url) {
