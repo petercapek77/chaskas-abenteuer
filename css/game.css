@@ -343,20 +343,20 @@ body.scene #joystick { opacity: 0; pointer-events: none; }
 #geschichte.ready button { opacity: 1; pointer-events: auto; }
 
 /* ---------- Gespräch mit dem Schneemann ---------- */
-#schneemann { position: fixed; inset: 0; z-index: 9; opacity: 0; pointer-events: none; transition: opacity .35s; }
-#schneemann.show { opacity: 1; pointer-events: auto; }
-#schneemann .blase {
+#schneemann, #chaska { position: fixed; inset: 0; z-index: 9; opacity: 0; pointer-events: none; transition: opacity .35s; }
+#schneemann.show, #chaska.show { opacity: 1; pointer-events: auto; }
+:is(#schneemann, #chaska) .blase {
   position: absolute; left: 18px; right: 18px; max-width: 420px; box-sizing: border-box; padding: 15px 18px; border-radius: 20px;
   background: #fffaf0; color: #4a3418; text-align: center; text-wrap: balance; box-shadow: 0 6px 20px rgba(0,0,0,.3);
   font: 20px/1.35 'Marker Felt', 'Chalkboard SE', 'Comic Sans MS', cursive; opacity: 0; transform-origin: var(--spitze) 100%;
 }
-#schneemann .blase.in { opacity: 1; animation: blase .35s cubic-bezier(.3,1.5,.5,1); }
-#schneemann .blase::after {
+:is(#schneemann, #chaska) .blase.in { opacity: 1; animation: blase .35s cubic-bezier(.3,1.5,.5,1); }
+:is(#schneemann, #chaska) .blase::after {
   content: ''; position: absolute; left: var(--spitze); bottom: -13px; margin-left: -11px;
   border: 11px solid transparent; border-bottom: 0; border-top: 14px solid #fffaf0;
 }
-#schneemann .blase.wartet { padding-bottom: 27px; }
-#schneemann .blase.wartet::before {
+:is(#schneemann, #chaska) .blase.wartet { padding-bottom: 27px; }
+:is(#schneemann, #chaska) .blase.wartet::before {
   content: ''; position: absolute; left: 50%; bottom: 11px; margin-left: -7px;
   border: 7px solid transparent; border-bottom: 0; border-top: 9px solid #d9a441; animation: tippen 1s ease-in-out infinite;
 }
@@ -460,8 +460,8 @@ body.scene #joystick { opacity: 0; pointer-events: none; }
 }
 
 /* Geschlossene Geschenke dürfen keine Berührung mehr abfangen (ihr unsichtbarer Schlussknopf lag sonst über dem Joystick) */
-:is(#raetsel, #sternbild, #geschichte, #schneemann, #baum, #markt, #film, #card, #surprise):not(.show),
-:is(#raetsel, #sternbild, #geschichte, #schneemann, #baum, #markt, #film, #card, #surprise):not(.show) * { pointer-events: none !important; }
+:is(#raetsel, #sternbild, #geschichte, #schneemann, #chaska, #baum, #markt, #film, #card, #surprise):not(.show),
+:is(#raetsel, #sternbild, #geschichte, #schneemann, #chaska, #baum, #markt, #film, #card, #surprise):not(.show) * { pointer-events: none !important; }
 
 /* ---------- Kameraflug am Anfang ---------- */
 #counter { transition: opacity .8s; }
@@ -471,3 +471,23 @@ body.intro :is(#joystick, #counter) { opacity: 0; pointer-events: none; }
   font-size: 13px; color: #fff3d6; text-shadow: 0 1px 4px rgba(0,0,0,.6); opacity: 0; transition: opacity .6s;
 }
 #introhint.show { opacity: .6; }
+
+/* ---------- Chaska erklärt den Anfang (nutzt die Sprechblase des Schneemanns) ---------- */
+#chaska .blase { margin: 0 auto; width: fit-content; }
+#chaska.frei, #chaska.frei * { pointer-events: none !important; }
+.zeigjoystick #joystick { animation: zeigjoystick 1.3s ease-in-out infinite; }
+@keyframes zeigjoystick { 50% { box-shadow: 0 0 0 10px rgba(255,214,120,.28), 0 0 34px 10px rgba(255,214,120,.6); } }
+
+/* ---------- Von vorn spielen (erst nach dem Ende) ---------- */
+#nochmal {
+  position: fixed; left: 50%; top: calc(98px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 6;
+  padding: 9px 18px; border-radius: 20px; border: 1px solid rgba(255, 220, 150, .6); white-space: nowrap;
+  font: 600 15px -apple-system, system-ui, sans-serif; color: #fff3cf; background: rgba(40, 34, 70, .6);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); -webkit-tap-highlight-color: transparent;
+  opacity: 0; pointer-events: none; transition: opacity .5s;
+}
+#nochmal.show { opacity: 1; pointer-events: auto; }
+#nochmal.sicher { color: #5a3a08; background: #f6d27a; }
+body.scene #nochmal, body.intro #nochmal { opacity: 0; pointer-events: none; }
+#loading.nurlos #pw, #loading.nurlos #pwerr { display: none; }
+#loading.nurlos #pwform { padding-bottom: 26px; }
