@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { animated, colliders } from './world.js';
+import { skipBody } from './player.js';
 import { L } from './layout.js';
 import { CONTENT, ALL_DONE_HINT } from './content.js';
 import { loadText, loadImage } from './geheim.js';
@@ -143,6 +144,30 @@ export function createSurprises(scene, player, password, camera) {
     }
   }
 
+  // Nach dem Ende: alles noch einmal von vorn, mit Kameraflug und Erklärung. Zweimal tippen, damit nichts aus Versehen weg ist.
+  const again = document.createElement('button');
+  again.id = 'nochmal'; again.type = 'button';
+  const AGAIN = '↻ Von vorn spielen';
+  let sure = 0, since = 0;
+  again.textContent = AGAIN;
+  again.addEventListener('click', () => {
+    if (player.locked) return;
+    if (!sure) {
+      again.textContent = 'Wirklich? Nochmal tippen'; again.classList.add('sicher');
+      since = performance.now();
+      sure = setTimeout(() => { sure = 0; again.textContent = AGAIN; again.classList.remove('sicher'); }, 4000);
+      return;
+    }
+    if (performance.now() - since < 500) return;          // Doppeltipp zählt nicht
+    clearTimeout(sure);
+    localStorage.removeItem(SAVE_KEY);
+    sessionStorage.setItem('chaska-nochmal', '1');       // Startbild zeigt dann nur „Los“ (main.js)
+    location.reload();
+  });
+  document.body.append(again);
+  const offerAgain = () => again.classList.toggle('show', opened.has('FINALE'));
+  offerAgain();
+
   // Finale: Freudentanz, goldenes Herz, letzter Buchstabe, dann das Rätsel.
   // Gespeichert wird erst, wenn es gelöst ist – lädt sie vorher neu, liegt das Geschenk wieder da.
   const playFinale = async () => {
@@ -160,6 +185,7 @@ export function createSurprises(scene, player, password, camera) {
     player.shot = null;
     player.locked = false;
     busy = false;
+    offerAgain();
   };
 
   // Chaska hüpft, danach geht der Inhalt auf (beim ersten Mal und beim Nochmal-Ansehen)
@@ -257,9 +283,24 @@ function makeGift(scene, id, [x, z], look, size = 1, state = 'on') {
   const g = c.getContext('2d'); const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.3, 'rgba(255,235,180,.5)'); grd.addColorStop(1, 'rgba(255,220,150,0)');
   g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
-  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), color: 0xffe3a0, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
-  glow.scale.set(1.6, 1.6, 1); glow.position.y = 0.45;
+  const glowMap = new THREE.CanvasTexture(c);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, color: 0xffe3a0, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glow.position.y = 0.45;
+  // Nach unten läuft das Leuchten weich aus (sonst schneidet der Boden es gerade ab), dafür liegt ein Lichtschein im Schnee
+  glow.material.onBeforeCompile = sh => {
+    sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying float vHoch;\nvoid main() {')
+      .replace('gl_Position = projectionMatrix * mvPosition;', 'gl_Position = projectionMatrix * mvPosition;\n vHoch = (inverse(viewMatrix) * mvPosition).y;');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vHoch;\nvoid main() {')
+      .replace('#include <opaque_fragment>', 'diffuseColor.a *= smoothstep(0.0, 0.55, vHoch);\n#include <opaque_fragment>');
+  };
   grp.add(glow);
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowMap, color: 0xffe3a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  pool.rotation.x = -Math.PI / 2; pool.position.y = 0.025 / size; skipBody(pool.material);
+  grp.add(pool);
+  const shine = (opacity, width) => {
+    glow.material.opacity = opacity; glow.scale.setScalar(width);
+    pool.material.opacity = opacity * 0.6; pool.scale.setScalar(width * 1.25);
+  };
   scene.add(grp);
 
   const gift = { id, x, z, reach: 0.75 + 0.35 * size, state, t: 0 };
@@ -278,13 +319,13 @@ function makeGift(scene, id, [x, z], look, size = 1, state = 'on') {
       y0 ??= inner.position.y; r0 ??= inner.rotation.y;
       inner.position.y = y0 + (S / 2 - y0) * e;
       inner.rotation.y = r0 + (ROT - r0) * e;
-      glow.material.opacity = 0.16 + 0.03 * Math.sin(t * 1.6 + ph) + 0.8 * burst; glow.scale.setScalar(1.2 + burst * 2.2);
+      shine(0.16 + 0.03 * Math.sin(t * 1.6 + ph) + 0.8 * burst, 1.2 + burst * 2.2);
       if (k >= 1) gift.state = 'open';
       return;
     }
     inner.position.y = S / 2 + 0.05 + 0.08 * Math.sin(t * 2 + ph);
     inner.rotation.y = (t * 0.6 + ph) % (Math.PI * 2);
-    glow.material.opacity = 0.45 + 0.25 * Math.sin(t * 3 + ph);
+    shine(0.45 + 0.25 * Math.sin(t * 3 + ph), 1.6);
   } });
   return gift;
 }

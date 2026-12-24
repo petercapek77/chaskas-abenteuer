@@ -18,8 +18,8 @@ export const L = {
   bigTree: [30, 12], plaza: [30, 15],
 // Geschenke: G1–G6 mit Erinnerungskarte, u1–u6 mit Foto (verschlüsselt)
   gifts: {
-    G1: [18.6, 144.6], G2: [22.2, 140.8], G3: [50, 114], G4: [46, 90], G5: [12.6, 78.6], G6: [32.4, 40.2],
-    u1: [12.8, 137.6],  // hinter der Hütte
+    G1: [42, 135], G2: [22.2, 140.8], G3: [50, 114], G4: [46, 90], G5: [12.6, 78.6], G6: [32.4, 40.2],
+    u1: [15.5, 54.5],       // im Wald vor dem Dorf, abseits vom Weg
     u5: [39.0, 17.5],   // hinter dem Haus am Dorfplatz
     u6: [30.6, 33.0],   // direkt vor dem Café Tatti (Foto: Warten auf den Kaffee)
   },

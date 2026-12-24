@@ -11,6 +11,8 @@ import { createFootprints } from './footprints.js';
 import { createCoffee } from './kaffee.js';
 import { createIntro } from './intro.js';
 import { createAmbience } from './klang.js';
+import { createWelcome } from './begruessung.js';
+import { START } from './content.js';
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
 const canvas = document.getElementById('game');
@@ -127,7 +129,10 @@ if (surprises.fresh) {
   updateCamRig(0);
   const at = player.pos.clone().add(LOOK_OFFSET), eye = at.clone().add(CAM_OFFSET);
   for (const g of surprises.gifts) g.hide = true;
-  intro.start(eye, at, () => { for (const g of surprises.gifts) g.hide = false; });
+  intro.start(eye, at, () => {
+    for (const g of surprises.gifts) g.hide = false;
+    createWelcome(player, camera).play(START);       // danach erklärt Chaska, was zu tun ist
+  });
   intro.update(0);
   renderer.render(scene, camera);          // Grafik vorbereiten, solange das Ladebild noch davor liegt
 }
@@ -178,8 +183,16 @@ renderer.setAnimationLoop(() => {
 async function askPassword() {
   const KEY = 'chaska-passwort';
   const saved = localStorage.getItem(KEY);
-  if (saved && await checkPassword(saved)) return saved;
   const box = document.getElementById('loading'), form = document.getElementById('pwform');
+  if (saved && await checkPassword(saved)) {
+    // „Von vorn spielen“: erst auf „Los“ warten. Die Berührung erlaubt Safari den Klang, bevor der Kameraflug beginnt
+    if (sessionStorage.getItem('chaska-nochmal')) {
+      box.classList.add('ask', 'nurlos');
+      await new Promise(r => form.addEventListener('submit', e => { e.preventDefault(); r(); }, { once: true }));
+      sessionStorage.removeItem('chaska-nochmal');
+    }
+    return saved;
+  }
   const input = document.getElementById('pw'), err = document.getElementById('pwerr');
   box.classList.add('ask');
   return new Promise(resolve => {

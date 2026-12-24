@@ -5,6 +5,15 @@
 //   text   – der eigentliche Text (Absätze mit \n\n trennen)
 //   img    – optional: Pfad zu einem Foto, z. B. 'assets/fotos/g1.jpg'
 
+// Chaska erzählt nach dem Kameraflug, worum es geht (begruessung.js). macht: Bewegung dazu
+export const START = [
+  { text: 'Huch, wo bin ich denn hier gelandet? Überall Schnee … das ist ja ein richtiges Winterwunderland!', macht: 'shrug' },
+  { text: 'Und da liegt ein Geschenk! Mit Zettel: „Für Chaska. Im ganzen Wunderland sind neun Geschenke versteckt. Finde sie alle!“', macht: 'hop' },
+  { text: 'Neun Stück, alle für mich? Dann muss ich manchmal auch vom Weg abkommen, sonst finde ich nicht alle.' },
+  { text: 'Bin ich nah genug an einem Geschenk dran, geht es von selbst auf.' },
+  { text: 'Schieb unten den goldenen Knopf, dann laufe ich los!' },
+];
+
 export const CONTENT = {
   // G1 und G3 sind Filme (siehe FILMS in ueberraschung.js)
   // G2: Der Schneemann ist in geheimer Mission da und liest fremde Fragen vor (schneemann.js).
