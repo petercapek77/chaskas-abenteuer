@@ -128,6 +128,7 @@ const clock = new THREE.Clock();
 const camTarget = new THREE.Vector3();
 const dbg = document.getElementById('debug');
 let frames = 0, fpsT = 0, fps = 0;
+let wasLocked = false;
 
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -136,6 +137,8 @@ renderer.setAnimationLoop(() => {
   player.update(dt, toWorld(joy.read()));
   interaction.update(dt, t);
   surprises.update(dt);
+  if (player.locked && !wasLocked) joy.reset();   // Geschenk oder Szene beginnt: Daumen loslassen
+  wasLocked = player.locked;
   footprints.update(dt);
 
   updateCamRig(dt);

@@ -13,23 +13,30 @@ export function createJoystick(el, knob) {
     const f = m < dead ? 0 : (m - dead) / (1 - dead) / m;
     state.x = nx * f; state.y = ny * f;
   };
+  // Ein neuer Finger übernimmt immer. Auf dem iPhone geht das Loslassen manchmal unter (Geschenk springt auf,
+  // Systemgeste, Anruf); würde der Joystick dann auf den alten Finger warten, reagierte er nie wieder.
   const start = e => {
-    if (id !== null) return;
-    id = e.pointerId; el.setPointerCapture(id);
+    id = e.pointerId;
+    try { el.setPointerCapture(id); } catch {}
     const r = el.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2;
     el.classList.add('active'); state.active = true;
     set(e.clientX - cx, e.clientY - cy); e.preventDefault();
   };
-  const move = e => { if (e.pointerId !== id) return; set(e.clientX - cx, e.clientY - cy); e.preventDefault(); };
-  const end = e => {
-    if (e.pointerId !== id) return;
+  const move = e => { if (e.pointerId === id) set(e.clientX - cx, e.clientY - cy); };
+  state.reset = () => {
     id = null; el.classList.remove('active'); state.active = false;
     knob.style.transform = ''; state.x = state.y = 0;
   };
+  const end = e => { if (e.pointerId === id) state.reset(); };
   el.addEventListener('pointerdown', start);
-  el.addEventListener('pointermove', move);
-  el.addEventListener('pointerup', end);
-  el.addEventListener('pointercancel', end);
+  // Am Fenster statt am Joystick: so kommt das Loslassen auch an, wenn inzwischen etwas darüberliegt
+  addEventListener('pointermove', move);
+  addEventListener('pointerup', end, true);
+  addEventListener('pointercancel', end, true);
+  // Safari soll aus der Berührung keine eigene Geste machen (Lupe, Doppeltipp, Wischen)
+  for (const n of ['touchstart', 'touchmove']) el.addEventListener(n, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  addEventListener('blur', state.reset);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) state.reset(); });
 
   const keys = new Set();
   addEventListener('keydown', e => keys.add(e.key.toLowerCase()));
